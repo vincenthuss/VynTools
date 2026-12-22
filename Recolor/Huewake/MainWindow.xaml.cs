@@ -123,7 +123,8 @@ public partial class MainWindow : Window
         new WindowInteropHelper(this).EnsureHandle();
         if (ShotTo == null)
         {
-            Autostart.Set(s.StartWithPc);
+            bool withPc = s.StartWithPc;
+            Task.Run(() => Autostart.Set(withPc));
             MakeTray();
             if (s.AutoGames) { running = GameFinder.Find(s.Games.Keys); s.On = running != "" || Preset(s.IdlePreset) != null; }
         }
@@ -305,7 +306,14 @@ public partial class MainWindow : Window
         bool before = otherTool;
         if (++ticks % 20 == 0) FindOtherTool();
         if (s.AutoGames && test == null && ticks % 5 == 0) WatchGames();
-        if (UpdateNight(false) || (nightShown > 0 && ticks % 20 == 0 && !engine.RampsIntact())) ApplyNow();
+        if (ticks % 20 == 0) engine.WatchCard(otherTool);
+        bool settling = App.StartedWithWindows && ticks < 150; // about 45 seconds
+        if (nightShown > 0 && ticks % (settling ? 4 : 20) == 0 && !engine.RampsIntact())
+        {
+            if (settling && running == "") engine.AdoptRamps();
+            ApplyNow();
+        }
+        if (UpdateNight(false)) ApplyNow();
         var now = GameFinder.ExeOf(GetForegroundWindow());
         if (now == front && before == otherTool) return;
         front = now;
@@ -674,8 +682,8 @@ public partial class MainWindow : Window
     void StartPc_Click(object o, RoutedEventArgs e)
     {
         s.StartWithPc = StartPc.IsChecked == true;
-        Autostart.Set(s.StartWithPc);
         if (s.StartWithPc) Autostart.ClearBlock();
+        Autostart.Set(s.StartWithPc);
         Changed();
     }
 

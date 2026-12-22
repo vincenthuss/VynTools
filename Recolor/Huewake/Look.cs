@@ -151,6 +151,9 @@ public static class ColorMath
         return Math.Pow(Math.Clamp(y, 0, 1), 1 / l.Gamma);
     }
 
+    public static bool ToneIsNeutral(Look l) =>
+        l is { Gamma: 1, Blacks: 0, Shadows: 0, Highlights: 0, Whites: 0, ShadowTint: 0, HighlightTint: 0 };
+
     /// Hardware ramp: the look's curve on top of the monitor's own calibration.
     public static ushort[] Ramp(Look l, ushort[] original, double strength = 1, double[]? night = null)
     {

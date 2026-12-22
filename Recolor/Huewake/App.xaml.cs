@@ -10,6 +10,7 @@ public partial class App : Application
     Mutex? single;
     Engine? engine;
     EventWaitHandle? showSignal, quitSignal;
+    public static bool StartedWithWindows;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -34,6 +35,7 @@ public partial class App : Application
 
         var data = Path.Combine(AppContext.BaseDirectory, "data");
         Directory.CreateDirectory(data);
+        StartedWithWindows = e.Args.Contains("--background");
         engine = new Engine(data);
         AppDomain.CurrentDomain.UnhandledException += (_, _) => engine.Restore();
         DispatcherUnhandledException += (_, _) => engine.Restore();

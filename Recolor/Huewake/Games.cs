@@ -92,20 +92,77 @@ static class GameFinder
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr p, uint flags, StringBuilder name, ref int size);
 }
 
+/// Starts Huewake with a Windows task, because Windows lets normal startup programs wait about 10 seconds after signing in.
+/// The normal startup list is only used when the task cannot be made.
 static class Autostart
 {
     const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    const string Blocked = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    const string TaskPath = @"\VynTools\Huewake";
+    static readonly object one = new();
+
     public static void Set(bool on)
     {
-        using var k = Registry.CurrentUser.CreateSubKey(Key);
-        if (on) k.SetValue("Huewake", $"\"{Environment.ProcessPath}\" --background");
-        else k.DeleteValue("Huewake", false);
+        lock (one)
+        {
+            using var k = Registry.CurrentUser.CreateSubKey(Key);
+            bool task = false;
+            // Turned off in Task Manager: stay in that list, so it stays off.
+            if (!on || !IsBlocked())
+                try { task = SetTask(on); }
+                catch (Exception e) when (e is System.Runtime.InteropServices.COMException or IOException or UnauthorizedAccessException
+                    or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { }
+            if (on && !task) k.SetValue("Huewake", $"\"{Environment.ProcessPath}\" --background");
+            else k.DeleteValue("Huewake", false);
+        }
+    }
+
+    static bool IsBlocked()
+    {
+        using var k = Registry.CurrentUser.OpenSubKey(Blocked);
+        return k?.GetValue("Huewake") is byte[] { Length: > 0 } b && (b[0] & 1) == 1;
+    }
+
+    static bool SetTask(bool on)
+    {
+        if (Type.GetTypeFromProgID("Schedule.Service") is not { } type) return false;
+        dynamic service = Activator.CreateInstance(type)!;
+        service.Connect();
+        dynamic root = service.GetFolder(@"\");
+        dynamic? old = null;
+        try { old = root.GetTask(TaskPath); }
+        catch (Exception e) when (e is IOException or System.Runtime.InteropServices.COMException) { } // there is none yet
+        if (!on)
+        {
+            if (old != null) root.DeleteTask(TaskPath, 0);
+            return true;
+        }
+        string exe = Environment.ProcessPath!;
+        if (old != null && ((string)old!.Xml).Contains($"<Command>{System.Security.SecurityElement.Escape(exe)}</Command>")) return true;
+        var me = System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value;
+        // Priority 4 is normal. Tasks get a low one by default, also for reading from the disk.
+        root.RegisterTask(TaskPath, $"""
+            <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+              <RegistrationInfo><Description>Starts Huewake when you sign in.</Description></RegistrationInfo>
+              <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{me}</UserId></LogonTrigger></Triggers>
+              <Principals><Principal id="Me"><UserId>{me}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
+              <Settings>
+                <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+                <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+                <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+                <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+                <Priority>4</Priority>
+              </Settings>
+              <Actions Context="Me"><Exec><Command>{System.Security.SecurityElement.Escape(exe)}</Command><Arguments>--background</Arguments></Exec></Actions>
+            </Task>
+            """, 6, null, null, 3, null);
+        return true;
     }
 
     /// Ticking the box also undoes a "Disabled" set for Huewake in Task Manager.
     public static void ClearBlock()
     {
-        using var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", true);
+        using var k = Registry.CurrentUser.OpenSubKey(Blocked, true);
         k?.DeleteValue("Huewake", false);
     }
 }

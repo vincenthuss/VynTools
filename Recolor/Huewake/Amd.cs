@@ -95,5 +95,8 @@ static class Amd
         finally { Marshal.FreeCoTaskMem(list); }
     }
 
+    public static int? Read(Screen s) =>
+        ADL2_Display_Color_Get(context, s.Adapter, s.Display, Saturation, out int now, out _, out _, out _, out _) == 0 ? now : null;
+
     public static bool Write(Screen s, int level) => ADL2_Display_Color_Set(context, s.Adapter, s.Display, Saturation, level) == 0;
 }

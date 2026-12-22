@@ -8,9 +8,9 @@ Small Windows tools for gaming. Each kind of tool has its own folder.
 
 ## Download
 
-[![Download Huewake](images/download-huewake.svg)](https://github.com/vincenthuss/VynTools/releases/download/huewake-v1.0/Huewake.zip)
+[![Download Huewake](images/download-huewake.svg)](https://github.com/vincenthuss/VynTools/releases/download/huewake-v1.1/Huewake.zip)
 
-Version 1.0, for 64-bit Windows. There is no installer and nothing else to install.
+Version 1.1, for 64-bit Windows. There is no installer and nothing else to install.
 
 1. Click the yellow button above. `Huewake.zip` lands in your Downloads folder.
 2. Right-click the zip, choose **Extract All**, then **Extract**. Don't start the app from inside the zip.
@@ -19,6 +19,8 @@ Version 1.0, for 64-bit Windows. There is no installer and nothing else to insta
 5. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. It appears because the app is not signed.
 
 The green **Code** button only downloads the source code, not the app.
+
+**Updating from an older version?** Close Huewake from the icon next to the clock (right-click, **Quit**), then extract the new zip over the old folder and replace the files. Your presets stay.
 
 **Moved the folder later?** Start Huewake once from the new place.
 

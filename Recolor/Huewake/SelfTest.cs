@@ -106,6 +106,29 @@ static class SelfTest
             Check($"night light {st}% works on every display", !engine.RampFailed && !engine.RampLimited && !engine.MatrixFailed && engine.RampsIntact()
                 && Near(blue, engine.NightGain[2], .01) && Near(green, engine.NightGain[1], .01));
         }
+        engine.NightGain = [1, 1, 1];
+        engine.Apply(new Look());
+        Check("neutral colors give the curves back", displays.Select(Engine.ReadRamp).Zip(before).All(p => p.First!.SequenceEqual(p.Second!)));
+        if (vibBefore.Count > 0)
+            try
+            {
+                bool All(int v) => engine.ReadVibrance().All(x => x == v);
+                engine.SetFromOutside(75); // like the user moving the slider in the NVIDIA settings
+                engine.Apply(new Look());
+                Check("a level set in the NVIDIA settings stays with colors off", All(75));
+                engine.Apply(new Look { Vibrance = 50 });
+                Check($"boost starts from that level ({engine.ReadVibrance()[0]})", engine.ReadVibrance().All(v => v is 87 or 88));
+                engine.Apply(new Look());
+                Check("and goes back to it", All(75));
+                engine.SetFromOutside(40);
+                engine.Apply(new Look { Vibrance = 50 }); engine.Apply(new Look());
+                Check($"a level below normal survives too ({engine.ReadVibrance()[0]})", All(40));
+                engine.Apply(new Look { Vibrance = 50 });
+                engine.SetFromOutside(60);
+                engine.Apply(new Look());
+                Check("a level changed during a boost is kept", All(60));
+            }
+            finally { engine.SetFromOutside([.. vibBefore]); }
         engine.Restore();
         Check("tone curves restored exactly", displays.Select(Engine.ReadRamp).Zip(before).All(p => p.First!.SequenceEqual(p.Second!)));
         Check("vibrance restored", engine.ReadVibrance().SequenceEqual(vibBefore));
