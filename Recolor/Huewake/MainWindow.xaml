@@ -1,0 +1,144 @@
+<Window x:Class="Huewake.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Huewake" Icon="Huewake.ico" Width="980" Height="880"
+        ResizeMode="CanMinimize" Background="{StaticResource LogoBack}" Foreground="{StaticResource Ink}"
+        UseLayoutRounding="True" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterScreen">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="34" ResizeBorderThickness="0" GlassFrameThickness="0,0,0,1" CornerRadius="0"/>
+  </WindowChrome.WindowChrome>
+  <DockPanel x:Name="Root">
+  <DockPanel DockPanel.Dock="Top" Height="34" Background="{StaticResource LogoDisc}">
+    <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Click="CloseBar_Click" AutomationProperties.Name="Close">&#xE8BB;</Button>
+    <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Click="MinBar_Click" AutomationProperties.Name="Minimize">&#xE921;</Button>
+    <Image Source="Huewake.ico" Width="18" Height="18" Margin="10,0,8,0"/>
+    <TextBlock Foreground="{StaticResource Bg}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center">Huewake</TextBlock>
+  </DockPanel>
+  <Grid Margin="22,16,22,18">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="290"/></Grid.ColumnDefinitions>
+
+    <UniformGrid Grid.Row="1" Grid.Column="1" Columns="2" Margin="-5,0,-5,14">
+      <Button Click="Reset_Click" Margin="5,0" FontWeight="SemiBold">Reset sliders</Button>
+      <Button x:Name="Power" Click="Power_Click" Margin="5,0" FontWeight="SemiBold"/>
+    </UniformGrid>
+
+    <Border x:Name="Notice" Grid.ColumnSpan="2" Visibility="Collapsed" CornerRadius="6" Background="#4A3A17" Padding="14,8" Margin="0,0,0,14">
+      <DockPanel>
+        <Button x:Name="NightOpen" DockPanel.Dock="Right" Click="NightOpen_Click">Open Windows settings</Button>
+        <Button x:Name="Unlock" DockPanel.Dock="Right" Click="Unlock_Click">Unlock full range</Button>
+        <TextBlock x:Name="NoticeText" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,14,0"/>
+      </DockPanel>
+    </Border>
+
+    <ScrollViewer x:Name="Main" Grid.Row="1" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto" Margin="0,0,8,0" SizeChanged="Main_SizeChanged">
+      <StackPanel x:Name="MainContent" Margin="0,0,12,0" VerticalAlignment="Top" SizeChanged="Main_SizeChanged">
+        <Grid x:Name="PictureRow" Margin="0,0,0,14" Height="190">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <Grid Margin="0,0,12,0">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal">
+              <Image Source="Logo.png" Width="40" Height="40" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+              <StackPanel VerticalAlignment="Center" Margin="0,-6,0,-4">
+                <TextBlock FontFamily="Gadugi, Segoe UI" FontSize="29" FontWeight="Bold" Foreground="{StaticResource LogoDisc}"
+                           TextOptions.TextRenderingMode="Grayscale">Huewake</TextBlock>
+                <TextBlock FontFamily="Gadugi, Segoe UI" FontSize="12" FontWeight="Bold" Margin="0,-6,1,0" HorizontalAlignment="Right" Foreground="{StaticResource LogoDisc}"
+                           TextOptions.TextRenderingMode="Grayscale">VynTools</TextBlock>
+              </StackPanel>
+            </StackPanel>
+            <Ellipse x:Name="Wheel" Grid.Row="1" Stretch="Uniform" MaxWidth="124" MaxHeight="124" Margin="0,8,0,10" ToolTip="Shows what your sliders do to every color." RenderOptions.BitmapScalingMode="HighQuality"/>
+            <TextBlock x:Name="KeyNote" Grid.Row="2" FontSize="13" Foreground="{StaticResource Soft}" TextWrapping="Wrap" Margin="0,0,0,5"/>
+            <WrapPanel Grid.Row="3">
+              <Button x:Name="KeyButton" Click="Key_Click" Style="{StaticResource KeyBox}" Margin="0,0,8,0" ToolTip="These keys switch the colors on and off. Click to choose your own."/>
+              <TextBlock x:Name="GameMode" FontSize="13" VerticalAlignment="Center"/>
+            </WrapPanel>
+          </Grid>
+          <Border x:Name="PictureBox" Grid.Column="1" Width="327" SizeChanged="Picture_SizeChanged" Background="#050A1E" ClipToBounds="True">
+            <Grid>
+              <Image x:Name="Preview" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+              <Border BorderBrush="{StaticResource LogoDisc}" BorderThickness="1" CornerRadius="6" IsHitTestVisible="False"/>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0">
+                <Button x:Name="OwnScene" Click="OwnScene_Click" Style="{StaticResource PictureButton}" Margin="0,0,6,0" AutomationProperties.Name="Original picture">&#xE7A7;</Button>
+                <Button x:Name="Upload" Click="Upload_Click" Style="{StaticResource PictureButton}" AutomationProperties.Name="Choose image">&#xE898;</Button>
+              </StackPanel>
+              <Button x:Name="TestMode" Click="Test_Click" Style="{StaticResource PictureButton}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8"
+                      AutomationProperties.Name="Full screen">&#xE740;</Button>
+            </Grid>
+          </Border>
+        </Grid>
+        <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="14,12,14,0" Margin="0,0,0,14">
+          <StackPanel x:Name="Sliders" Margin="0,0,0,-5"/>
+        </Border>
+        <DockPanel Margin="14,0,14,6">
+          <CheckBox x:Name="NightBox" DockPanel.Dock="Right" Foreground="{StaticResource Ink}" VerticalAlignment="Center">Use night light</CheckBox>
+          <Viewbox Width="18" Height="18" Margin="0,1,7,0" VerticalAlignment="Center">
+            <Canvas Width="256" Height="256"><Path Data="{StaticResource IconNight}" Fill="{StaticResource LogoDisc}"/></Canvas>
+          </Viewbox>
+          <TextBlock FontSize="15" FontWeight="SemiBold">Night light</TextBlock>
+        </DockPanel>
+        <UniformGrid x:Name="NightPanel" Columns="2" Margin="4,0">
+          <StackPanel Margin="10,0">
+            <DockPanel><TextBlock x:Name="NightValue" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock>Strength</TextBlock></DockPanel>
+            <Slider x:Name="NightSlider" Tag="NoMark" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10"
+                    AutomationProperties.Name="Night light strength" ToolTip="Makes the screen warmer, like Night light in Windows."/>
+          </StackPanel>
+          <StackPanel Margin="10,0">
+            <ComboBox x:Name="NightWhen" AutomationProperties.Name="When to use night light"/>
+            <Grid x:Name="NightTimes" Margin="0,8,0,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <TextBlock VerticalAlignment="Center" Margin="0,0,8,0">From</TextBlock>
+              <ComboBox x:Name="NightFrom" Grid.Column="1" AutomationProperties.Name="Night light from"/>
+              <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="10,0,8,0">to</TextBlock>
+              <ComboBox x:Name="NightTo" Grid.Column="3" AutomationProperties.Name="Night light to"/>
+            </Grid>
+          </StackPanel>
+        </UniformGrid>
+      </StackPanel>
+    </ScrollViewer>
+
+    <TextBlock x:Name="VersionText" Grid.Row="2" Grid.Column="1" FontSize="8" Foreground="{StaticResource LogoDisc}"
+               HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-16,-14"/>
+    <Border Grid.Row="2" Grid.Column="1" Background="{StaticResource Panel}" CornerRadius="8" Padding="14">
+      <ScrollViewer x:Name="Side" VerticalScrollBarVisibility="Auto" SizeChanged="Side_SizeChanged"><Grid x:Name="SideContent" VerticalAlignment="Top" SizeChanged="Side_SizeChanged">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock FontWeight="SemiBold" Margin="2,0,0,6">Presets</TextBlock>
+        <ListBox x:Name="Looks" Height="134" Grid.Row="1" Background="Transparent" BorderThickness="0" DisplayMemberPath="Name"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" PreviewMouseLeftButtonUp="Looks_Click" KeyUp="Looks_Key"/>
+        <StackPanel Grid.Row="2" Margin="0,10,0,18">
+          <TextBlock Foreground="{StaticResource Soft}" FontSize="12" Margin="2,0,0,4">Save the current sliders as</TextBlock>
+          <TextBox x:Name="NewName" Background="#050A1E" Foreground="{StaticResource Ink}" CaretBrush="{StaticResource Ink}"
+                   BorderBrush="{StaticResource Line}" Padding="8,6" MaxLength="40"/>
+          <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Button Click="Save_Click">Save preset</Button>
+            <Button Grid.Column="2" x:Name="DeleteLook" Click="Delete_Click">Delete preset</Button></Grid>
+        </StackPanel>
+        <StackPanel Grid.Row="3">
+          <TextBlock FontWeight="SemiBold" Margin="2,0,0,6">Automatic presets</TextBlock>
+          <TextBlock Foreground="{StaticResource Soft}" FontSize="12" Margin="2,0,0,4">If a game is open, use</TextBlock>
+          <ComboBox x:Name="GameChoice" AutomationProperties.Name="If a game is open, use"/>
+          <TextBlock Foreground="{StaticResource Soft}" FontSize="12" Margin="2,8,0,4">If no game is open, use</TextBlock>
+          <ComboBox x:Name="IdleChoice" AutomationProperties.Name="If no game is open, use"/>
+          <TextBlock FontWeight="SemiBold" Margin="2,18,0,6">Specific game preset</TextBlock>
+        </StackPanel>
+        <Grid Grid.Row="4">
+          <TextBlock x:Name="NoGames" TextWrapping="Wrap" Foreground="{StaticResource Soft}" Margin="2,0">Select a preset at the top, then click Add game to make a game always start with that specific preset.</TextBlock>
+          <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Games"/></ScrollViewer>
+        </Grid>
+        <StackPanel Grid.Row="5" Margin="0,8,0,0">
+          <Button x:Name="AddGame" Click="AddGame_Click">Add game</Button>
+          <Border Height="14"/>
+          <Border Background="{StaticResource Accent}" CornerRadius="6" Padding="7,8,4,8" Margin="0,0,0,8">
+          <CheckBox x:Name="StartPc" Foreground="{StaticResource Bg}" FontWeight="SemiBold" Margin="2,0,0,0">
+            <TextBlock TextWrapping="Wrap">Start minimized when my PC starts</TextBlock></CheckBox>
+          </Border>
+          <Border Background="{StaticResource Accent}" CornerRadius="6" Padding="7,8,4,8">
+          <CheckBox x:Name="AutoGames" Foreground="{StaticResource Bg}" FontWeight="SemiBold" Margin="2,0,0,0">
+            <TextBlock TextWrapping="Wrap">Switch by itself when a game opens or closes</TextBlock></CheckBox>
+          </Border>
+        </StackPanel>
+      </Grid></ScrollViewer>
+    </Border>
+  </Grid>
+  </DockPanel>
+</Window>

@@ -1,0 +1,9 @@
+# build output and personal settings
+**/bin/
+**/obj/
+**/app/
+
+# local only
+/Share/
+/logo-ideas*.png
+/CLAUDE.md
