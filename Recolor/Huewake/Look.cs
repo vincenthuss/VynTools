@@ -72,7 +72,7 @@ public record Param(string Group, string Label, double Min, double Max, double D
         new("Light", "Gamma", 0.5, 2, 1, "0.00", l => l.Gamma, (l, v) => l.Gamma = v,
             "Makes dark scenes easier to see without changing pure black or white."),
         new("Light", "Night light", -1, 100, -1, "0'%';'Normal'", l => l.NightLight, (l, v) => l.NightLight = v,
-            "How warm the screen is with this preset, while night light is on. Far left uses the normal strength from the bottom."),
+            "How warm the screen is with this preset, while night light is on. Far left uses your normal strength, the one you set with colors off."),
         new("Tone", "Blacks", -100, 100, 0, "+0;-0;0", l => l.Blacks, (l, v) => l.Blacks = v,
             "Makes the very darkest spots deeper or lighter."),
         new("Tone", "Shadows", -100, 100, 0, "+0;-0;0", l => l.Shadows, (l, v) => l.Shadows = v,

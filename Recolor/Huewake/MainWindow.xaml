@@ -78,7 +78,7 @@
           <StackPanel Margin="10,0">
             <DockPanel><TextBlock x:Name="NightValue" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock>Strength</TextBlock></DockPanel>
             <Slider x:Name="NightSlider" Tag="NoMark" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10"
-                    AutomationProperties.Name="Night light strength" ToolTip="Makes the screen warmer, like Night light in Windows."/>
+                    AutomationProperties.Name="Night light strength" ToolTip="Makes the screen warmer, like Night light in Windows. With colors off, this sets your normal strength. With colors on, only the sliders in use."/>
           </StackPanel>
           <StackPanel Margin="10,0">
             <ComboBox x:Name="NightWhen" AutomationProperties.Name="When to use night light"/>

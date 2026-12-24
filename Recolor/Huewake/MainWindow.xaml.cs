@@ -271,6 +271,7 @@ public partial class MainWindow : Window
         Highlight((s.On ? game : null) ?? SliderPreset());
         // Another preset brings its night light right away. Only the set times fade.
         if (WantedStrength() != strength) UpdateNight(true);
+        ShowNight();
         engine.Apply(LookOnScreen() ?? new Look());
 
         Power.Content = s.On ? "Colors are on" : "Colors are off";
@@ -611,7 +612,6 @@ public partial class MainWindow : Window
     void SetUpNight()
     {
         NightBox.IsChecked = s.NightOn;
-        NightSlider.Value = s.NightStrength;
         NightWhen.ItemsSource = new[] { "All the time", "At set times" };
         NightWhen.SelectedIndex = s.NightTimed ? 1 : 0;
         var times = Enumerable.Range(0, 96).Select(i => new TimeChoice(DateTime.Today.AddMinutes(i * 15).ToString("t"), i * 15)).ToList();
@@ -622,7 +622,7 @@ public partial class MainWindow : Window
         ShowNight();
         NightBox.Checked += Night_Changed;
         NightBox.Unchecked += Night_Changed;
-        NightSlider.ValueChanged += Night_Changed;
+        NightSlider.ValueChanged += NightSlider_Changed;
         NightWhen.SelectionChanged += Night_Changed;
         NightFrom.SelectionChanged += Night_Changed;
         NightTo.SelectionChanged += Night_Changed;
@@ -630,16 +630,35 @@ public partial class MainWindow : Window
 
     void ShowNight()
     {
-        NightValue.Text = $"{s.NightStrength:0}%";
+        bool was = loading;
+        loading = true;
+        NightSlider.Value = WantedStrength(); // what is on screen now
+        loading = was;
+        NightValue.Text = $"{NightSlider.Value:0}%";
         NightPanel.IsEnabled = s.NightOn;
         NightPanel.Opacity = s.NightOn ? 1 : .45;
         NightTimes.Visibility = s.NightTimed ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// With colors on, this only changes the sliders in use. The normal strength stays, to go back to when they are off.
+    void NightSlider_Changed(object o, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (loading) return;
+        if (LookOnScreen() == null) s.NightStrength = e.NewValue;
+        else
+        {
+            editing = true;
+            s.Current.NightLight = e.NewValue;
+            ShowValues();
+        }
+        ShowNight();
+        UpdateNight(true);
+        Changed();
+    }
+
     void Night_Changed(object o, RoutedEventArgs e)
     {
         s.NightOn = NightBox.IsChecked == true;
-        s.NightStrength = NightSlider.Value;
         s.NightTimed = NightWhen.SelectedIndex == 1;
         if (NightFrom.SelectedItem is TimeChoice from) s.NightFrom = from.Minutes;
         if (NightTo.SelectedItem is TimeChoice to) s.NightTo = to.Minutes;
