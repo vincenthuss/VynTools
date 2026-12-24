@@ -248,7 +248,7 @@ public partial class MainWindow : Window
             Looks.SelectedItem = used;
             if (used != null) Looks.ScrollIntoView(used);
         }
-        DeleteLook.IsEnabled = AddGame.IsEnabled = used != null;
+        DeleteLook.IsEnabled = CopyCode.IsEnabled = AddGame.IsEnabled = used != null;
     }
 
     /// The preset that should be on screen right now, or null for the sliders.
@@ -272,7 +272,8 @@ public partial class MainWindow : Window
         // Another preset brings its night light right away. Only the set times fade.
         if (WantedStrength() != strength) UpdateNight(true);
         ShowNight();
-        engine.Apply(LookOnScreen() ?? new Look());
+        ShowOverwrite();
+        engine.Apply(LookOnScreen());
 
         Power.Content = s.On ? "Colors are on" : "Colors are off";
         Power.Background = s.On ? (Brush)FindResource("Accent") : new SolidColorBrush(Color.FromRgb(0x2F, 0x5B, 0xC0));
@@ -285,6 +286,7 @@ public partial class MainWindow : Window
             : engine.RampLimited ? "Windows only allows part of this tone curve. Unlocking needs admin rights and a restart of Windows."
             : otherTool ? "Another recolor app is open. Close it while you use Huewake, or the colors get mixed up."
             : s.NightOn && windowsNight ? "Night light in Windows is still on. Turn it off there and Huewake's night light takes over by itself."
+            : s.On && windowsNight ? "Night light in Windows is on, so your colors look warmer than they should."
             : null;
         NightOpen.Visibility = note != null && note.StartsWith("Night light") ? Visibility.Visible : Visibility.Collapsed;
         NoticeText.Text = note ?? "";
@@ -723,7 +725,7 @@ public partial class MainWindow : Window
     {
         editing = true;
         ShowValues();
-        DeleteLook.IsEnabled = AddGame.IsEnabled = Looks.SelectedItem != null;
+        DeleteLook.IsEnabled = CopyCode.IsEnabled = AddGame.IsEnabled = Looks.SelectedItem != null;
         Changed();
     }
 
@@ -747,7 +749,7 @@ public partial class MainWindow : Window
         Looks.ItemsSource = s.Looks;
         Looks.SelectedItem = select;
         ShowChoices();
-        DeleteLook.IsEnabled = AddGame.IsEnabled = select != null;
+        DeleteLook.IsEnabled = CopyCode.IsEnabled = AddGame.IsEnabled = select != null;
     }
 
     void Save_Click(object o, RoutedEventArgs e)
@@ -762,10 +764,99 @@ public partial class MainWindow : Window
         Changed();
     }
 
-    /// A name that is already taken gets a number: "test", "test 2", "test 3".
-    string FreeName(string name)
+    /// Only the preset the sliders came from can be overwritten, and only when something is different.
+    void ShowOverwrite()
     {
-        bool Taken(string n) => s.Looks.Exists(l => l.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
+        var from = Preset(s.Current.Name);
+        OverwriteLook.IsEnabled = from != null && Param.All.Any(p => p.Get(from) != p.Get(s.Current));
+        OverwriteLook.ToolTip = from == null ? "Select a preset and change it first."
+            : OverwriteLook.IsEnabled ? $"Saves your changes in \"{from.Name}\"." : $"Nothing has changed in \"{from.Name}\".";
+    }
+
+    void Overwrite_Click(object o, RoutedEventArgs e)
+    {
+        int at = s.Looks.FindIndex(l => l.Name == s.Current.Name);
+        if (at < 0) return;
+        s.Looks[at] = s.Current.Copy();
+        RefreshLooks(s.Looks[at]);
+        Changed();
+    }
+
+    // ---- rename ----
+    static Look? LookAt(ListBox list, MouseButtonEventArgs e) =>
+        (ItemsControl.ContainerFromElement(list, (DependencyObject)e.OriginalSource) as ListBoxItem)?.Content as Look;
+
+    // A right click must not select another preset.
+    void Looks_RightDown(object o, MouseButtonEventArgs e) => e.Handled = true;
+
+    void Looks_RightUp(object o, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (LookAt(Looks, e) is not { } look) return;
+        var rename = new MenuItem { Style = (Style)FindResource("DarkItem"), Header = "Rename" };
+        rename.Click += (_, _) => { if (Ask.Name(this, $"Rename \"{look.Name}\"", look.Name, "Rename") is { } name) Rename(look, name); };
+        new ContextMenu { Style = (Style)FindResource("DarkMenu"), PlacementTarget = Looks, Items = { rename } }.IsOpen = true;
+    }
+
+    /// Everything that uses the preset keeps using it under the new name.
+    void Rename(Look look, string name)
+    {
+        string old = look.Name;
+        name = FreeName(ShareCode.CleanName(name), look);
+        if (name == old || name == "") return;
+        look.Name = name;
+        if (s.Current.Name == old) { s.Current.Name = name; NewName.Text = name; }
+        if (s.GamePreset == old) s.GamePreset = name;
+        if (s.IdlePreset == old) s.IdlePreset = name;
+        foreach (var exe in s.Games.Where(g => g.Value == old).Select(g => g.Key).ToList()) s.Games[exe] = name;
+        RefreshLooks(Looks.SelectedItem as Look);
+        RefreshGames();
+        Changed();
+    }
+
+    // ---- share ----
+    async void CopyCode_Click(object o, RoutedEventArgs e)
+    {
+        if (Looks.SelectedItem is not Look l) return;
+        // What the sliders show, also when it is not saved yet.
+        var look = (l.Name == s.Current.Name ? s.Current : l).Copy();
+        // "Normal" means something else on another PC, so the real strength goes along.
+        if (look.NightLight < 0) look.NightLight = s.NightOn ? s.NightStrength : 0;
+        try { Clipboard.SetText(ShareCode.From(look)); }
+        catch (COMException)
+        {
+            Ask.Show(this, "The code could not be copied", "Another program is using the clipboard. Try again.", "OK");
+            return;
+        }
+        CopyCode.Content = "Copied";
+        await Task.Delay(1500);
+        CopyCode.Content = "Copy code";
+    }
+
+    void PasteCode_Click(object o, RoutedEventArgs e)
+    {
+        string text = "";
+        try { text = Clipboard.GetText(); }
+        catch (COMException) { }
+        if (ShareCode.Read(text) is not { } look)
+        {
+            Ask.Show(this, "No working code found", "Copy the whole code first. It starts with HUE1-. Then click Paste code.", "OK");
+            return;
+        }
+        look.Name = FreeName(look.Name);
+        s.Looks.Add(look);
+        RefreshLooks(look);
+        PickLook();
+        Looks.ScrollIntoView(look);
+        if (look.NightLight > 0 && !s.NightOn
+            && Ask.Show(this, "Turn on night light?", $"\"{look.Name}\" is made with {look.NightLight:0}% night light. Without it, the colors look different.", "Turn on", "Not now"))
+            NightBox.IsChecked = true;
+    }
+
+    /// A name that is already taken gets a number: "test", "test 2", "test 3".
+    string FreeName(string name, Look? self = null)
+    {
+        bool Taken(string n) => s.Looks.Exists(l => l != self && l.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
         if (!Taken(name)) return name;
         // Saving "test 2" again gives "test 3", not "test 2 2".
         int space = name.LastIndexOf(' ');

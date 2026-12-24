@@ -6,7 +6,7 @@ namespace Huewake;
 /// Layouts and signatures follow adl_structures.h and the ADL reference from AMD's display-library SDK.
 static class Amd
 {
-    public record Screen(string Key, int Adapter, int Display, int Current, int Max, int Step);
+    public record Screen(string Key, int Adapter, int Display, int Current, int Normal, int Max, int Step);
 
     const string Dll = "atiadlxx.dll";
     const int Saturation = 1 << 2, ConnectedAndMapped = 3;
@@ -88,8 +88,8 @@ static class Amd
                 var d = Marshal.PtrToStructure<DisplayInfo>(list + i * Marshal.SizeOf<DisplayInfo>());
                 var key = $"{a.DisplayName}|{d.Logical}";
                 if ((d.Value & ConnectedAndMapped) != ConnectedAndMapped || d.LogicalAdapter != a.Index || found.Any(f => f.Key == key)) continue;
-                if (ADL2_Display_Color_Get(context, a.Index, d.Logical, Saturation, out int now, out _, out _, out int max, out int step) == 0 && max > 0)
-                    found.Add(new(key, a.Index, d.Logical, now, max, Math.Max(1, step)));
+                if (ADL2_Display_Color_Get(context, a.Index, d.Logical, Saturation, out int now, out int normal, out _, out int max, out int step) == 0 && max > 0)
+                    found.Add(new(key, a.Index, d.Logical, now, normal, max, Math.Max(1, step)));
             }
         }
         finally { Marshal.FreeCoTaskMem(list); }

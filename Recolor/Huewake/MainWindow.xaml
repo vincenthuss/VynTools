@@ -104,14 +104,19 @@
         </Grid.RowDefinitions>
         <TextBlock FontWeight="SemiBold" Margin="2,0,0,6">Presets</TextBlock>
         <ListBox x:Name="Looks" Height="134" Grid.Row="1" Background="Transparent" BorderThickness="0" DisplayMemberPath="Name"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" PreviewMouseLeftButtonUp="Looks_Click" KeyUp="Looks_Key"/>
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" PreviewMouseLeftButtonUp="Looks_Click" KeyUp="Looks_Key"
+                 PreviewMouseRightButtonDown="Looks_RightDown" PreviewMouseRightButtonUp="Looks_RightUp"/>
         <StackPanel Grid.Row="2" Margin="0,10,0,18">
           <TextBlock Foreground="{StaticResource Soft}" FontSize="12" Margin="2,0,0,4">Save the current sliders as</TextBlock>
           <TextBox x:Name="NewName" Background="#050A1E" Foreground="{StaticResource Ink}" CaretBrush="{StaticResource Ink}"
                    BorderBrush="{StaticResource Line}" Padding="8,6" MaxLength="40"/>
+          <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Button Click="Save_Click" Padding="2,7" ToolTip="Saves the sliders as a new preset with the name above.">Save new</Button>
+            <Button Grid.Column="2" x:Name="OverwriteLook" Click="Overwrite_Click" Padding="2,7" ToolTipService.ShowOnDisabled="True">Overwrite</Button>
+            <Button Grid.Column="4" x:Name="DeleteLook" Click="Delete_Click" Padding="2,7" ToolTip="Deletes the selected preset.">Delete</Button></Grid>
           <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <Button Click="Save_Click">Save preset</Button>
-            <Button Grid.Column="2" x:Name="DeleteLook" Click="Delete_Click">Delete preset</Button></Grid>
+            <Button x:Name="CopyCode" Click="CopyCode_Click" ToolTip="Copies the selected preset as text, to send to a friend.">Copy code</Button>
+            <Button Grid.Column="2" Click="PasteCode_Click" ToolTip="Adds the preset from a code you copied.">Paste code</Button></Grid>
         </StackPanel>
         <StackPanel Grid.Row="3">
           <TextBlock FontWeight="SemiBold" Margin="2,0,0,6">Automatic presets</TextBlock>

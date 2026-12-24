@@ -48,6 +48,22 @@ static class SelfTest
         Check("night light 0% and 25% are shown as numbers", 0.0.ToString(nightRow.Format) == "0%" && 25.0.ToString(nightRow.Format) == "25%");
         Check("night light slider reaches every step", Enumerable.Range(-1, 102).All(v => nightRow.FromPosition(nightRow.ToPosition(v)) == v));
 
+        var mine = new Look { Name = "Süß & blau 🌊", Saturation = 220, Hue = -8, Gamma = .7, NightLight = 25, ShadowTint = -10 };
+        var code = ShareCode.From(mine);
+        bool Equal(Look? a, Look b) => a != null && a.Name == b.Name && Param.All.All(p => p.Get(a) == p.Get(b));
+        Check($"a code gives the same preset back ({code.Length} letters)", Equal(ShareCode.Read(code), mine));
+        Check("a code is found inside a message", Equal(ShareCode.Read($"try this: {code}\r\nlooks good"), mine));
+        Check("a code with a missing or changed part is refused", Enumerable.Range(1, code.Length - 1).All(i => ShareCode.Read(code[..i]) == null)
+            && ShareCode.Read(code[..20] + (code[20] == 'A' ? 'B' : 'A') + code[21..]) == null);
+        Check("other text is refused", new[] { null, "", "hello", "HUE1-", "HUE1-!!!!", "HUE1-AAAAAAAAAAAA" }.All(x => ShareCode.Read(x) == null));
+        var wild = ShareCode.Read(ShareCode.From(new Look { Name = new string('x', 90) + "\n", Brightness = -5000, Gamma = 99 }));
+        Check("a code cannot make the screen unreadable", wild is { Brightness: 40, Gamma: 2 } && wild.Name.Length == 40);
+        var words = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new("de-DE");
+        Check("codes work with every language of Windows", ShareCode.From(mine) == code && Equal(ShareCode.Read(code), mine));
+        System.Globalization.CultureInfo.CurrentCulture = words;
+        log.Add("example: " + code);
+
         byte[] px = [30, 60, 200, 8, 8, 8, 128, 128, 128], res = new byte[9];
         ScenePreview.Recolor(px, res, new Look());
         Check("picture is unchanged with neutral sliders", px.SequenceEqual(res));
@@ -113,28 +129,52 @@ static class SelfTest
                 && Near(blue, engine.NightGain[2], .01) && Near(green, engine.NightGain[1], .01));
         }
         engine.NightGain = [1, 1, 1];
-        engine.Apply(new Look());
+        engine.Apply(null);
         Check("neutral colors give the curves back", displays.Select(Engine.ReadRamp).Zip(before).All(p => p.First!.SequenceEqual(p.Second!)));
         if (vibBefore.Count > 0)
             try
             {
                 bool All(int v) => engine.ReadVibrance().All(x => x == v);
                 engine.SetFromOutside(75); // like the user moving the slider in the NVIDIA settings
-                engine.Apply(new Look());
+                engine.Apply(null);
                 Check("a level set in the NVIDIA settings stays with colors off", All(75));
+                engine.Apply(new Look { Saturation = 200 });
+                Check($"with colors on the card is at normal ({engine.ReadVibrance()[0]})", All(50));
                 engine.Apply(new Look { Vibrance = 50 });
-                Check($"boost starts from that level ({engine.ReadVibrance()[0]})", engine.ReadVibrance().All(v => v is 87 or 88));
-                engine.Apply(new Look());
-                Check("and goes back to it", All(75));
-                engine.SetFromOutside(40);
-                engine.Apply(new Look { Vibrance = 50 }); engine.Apply(new Look());
-                Check($"a level below normal survives too ({engine.ReadVibrance()[0]})", All(40));
+                Check($"boost starts from normal on every PC ({engine.ReadVibrance()[0]})", All(75));
+                engine.Apply(new Look { Vibrance = 20 });
+                Check($"also with another boost ({engine.ReadVibrance()[0]})", All(60));
+                engine.Apply(null);
+                Check("colors off gives the level back", All(75));
+                engine.SetFromOutside(0);
+                engine.Apply(new Look()); bool normal = All(50); engine.Apply(null);
+                Check($"a level of 0 becomes normal and comes back ({engine.ReadVibrance()[0]})", normal && All(0));
                 engine.Apply(new Look { Vibrance = 50 });
                 engine.SetFromOutside(60);
-                engine.Apply(new Look());
-                Check("a level changed during a boost is kept", All(60));
+                engine.Apply(null);
+                Check("a level changed while colors are on is kept", All(60));
+                engine.SetFromOutside(30);
+                engine.Apply(new Look()); engine.SetFromOutside(65); engine.Apply(new Look { Saturation = 120 });
+                normal = All(50); engine.Apply(null);
+                Check("a level changed while colors are on goes to normal and is kept", normal && All(65));
             }
             finally { engine.SetFromOutside([.. vibBefore]); }
+        // A PC with its own color correction, like from a monitor profile.
+        var profile = line.Select((v, i) => (ushort)(65535 * Math.Pow(v / 65535.0, i < 256 ? 1.15 : i < 512 ? 1.05 : .95))).ToArray();
+        try
+        {
+            foreach (var d in displays) Engine.WriteRamp(d, profile);
+            var own = displays.Select(Engine.ReadRamp).ToList();
+            bool Same(ushort[] want) => displays.Select(Engine.ReadRamp).All(r => r!.Zip(want, (a, b) => Math.Abs(a - b)).Max() <= 300);
+            engine.Apply(new Look { Saturation = 200 });
+            Check("with colors on the correction of the PC is out of the way", !Same(profile) && Same(line));
+            var toned = new Look { Gamma = 1.2, Shadows = 30 };
+            engine.Apply(toned);
+            Check("a look is the same as on a PC without correction", Same(ColorMath.Ramp(toned, line)));
+            engine.Apply(null);
+            Check("colors off gives the correction back", displays.Select(Engine.ReadRamp).Zip(own).All(p => p.First!.SequenceEqual(p.Second!)));
+        }
+        finally { engine.Apply(null); foreach (var (d, r) in displays.Zip(before)) Engine.WriteRamp(d, r!); }
         engine.Restore();
         Check("tone curves restored exactly", displays.Select(Engine.ReadRamp).Zip(before).All(p => p.First!.SequenceEqual(p.Second!)));
         Check("vibrance restored", engine.ReadVibrance().SequenceEqual(vibBefore));

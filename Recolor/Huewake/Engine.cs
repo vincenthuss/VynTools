@@ -18,7 +18,7 @@ public class Engine
     }
 
     /// One monitor on a card.
-    record Output(string Key, string Card, int Max, int Step, Func<int?> Read, Func<int, bool> Write);
+    record Output(string Key, string Card, int Normal, int Max, int Step, Func<int?> Read, Func<int, bool> Write);
 
     readonly string sessionFile, logFile;
     Saved saved = new();
@@ -106,9 +106,9 @@ public class Engine
         var displays = Displays();
         foreach (var d in displays)
             if (Nv.Open(d) is { } h && Nv.Read(h) is { } info && info.max > 0)
-                outputs.Add(new(Nvidia + " " + d, Nvidia, info.max, 1, () => Nv.Read(h)?.current, v => Nv.Write(h, v)));
+                outputs.Add(new(Nvidia + " " + d, Nvidia, info.normal, info.max, 1, () => Nv.Read(h)?.current, v => Nv.Write(h, v)));
         foreach (var a in Amd.Screens(displays))
-            outputs.Add(new(AmdCard + " " + a.Key, AmdCard, a.Max, a.Step, () => Amd.Read(a), v => Amd.Write(a, v)));
+            outputs.Add(new(AmdCard + " " + a.Key, AmdCard, a.Normal, a.Max, a.Step, () => Amd.Read(a), v => Amd.Write(a, v)));
         UseVibrance(wantedCard);
     }
 
@@ -118,7 +118,6 @@ public class Engine
         wantedCard = card;
         var by = card != null && Has(card) ? card : Has(Nvidia) ? Nvidia : Has(AmdCard) ? AmdCard : Default;
         if (by == VibranceBy) return;
-        WriteCard(VibranceBy, 0); // the old one goes back to its own level
         VibranceBy = by;
     }
 
@@ -129,17 +128,24 @@ public class Engine
         return l;
     }
 
-    /// Boosts a card, or lets go of it at 0. A card that is not boosted is never written to: its level belongs to the user.
-    void WriteCard(string card, double vibrance)
+    /// With colors on, every card starts from its normal level, so a look is the same on every PC. With colors off (null)
+    /// they all go back to the level of the user and are not written to.
+    void WriteCards(Look? look)
     {
-        foreach (var o in outputs.Where(o => o.Card == card))
+        foreach (var o in outputs)
         {
-            if (vibrance <= 0) { Release(o); continue; }
+            if (look == null) { Release(o); continue; }
             if (o.Read() is not { } now) continue;
-            // Changed by someone else since: that is the level to start from and to go back to.
-            int from = saved.Levels.TryGetValue(o.Key, out var l) && l.Wrote == now ? l.From : now;
-            int level = from + (int)Math.Round((o.Max - from) * vibrance / 100 / o.Step) * o.Step;
-            if (now == level && l != null && l.From == from) continue;
+            double vibrance = o.Card == VibranceBy ? look.Vibrance : 0;
+            int level = o.Normal + (int)Math.Round((o.Max - o.Normal) * vibrance / 100 / o.Step) * o.Step;
+            // Changed by someone else since: that is the level to go back to.
+            bool ours = saved.Levels.TryGetValue(o.Key, out var l) && l.Wrote == now;
+            int from = ours ? l!.From : now;
+            if (now == level)
+            {
+                if (!ours && saved.Levels.Remove(o.Key)) Keep();
+                continue;
+            }
             saved.Levels[o.Key] = new() { From = from, Wrote = level };
             Keep(); // before the change, so a crash can never lose the real level
             if (!o.Write(level)) level = now;
@@ -166,8 +172,13 @@ public class Engine
         return true;
     }
 
-    public void Apply(Look look)
+    /// The curve of a PC without any color correction.
+    static readonly ushort[] standard = [.. Enumerable.Range(0, 768).Select(i => (ushort)(i % 256 * 257))];
+
+    /// Shows a look, or for null the user's own colors with only night light on top.
+    public void Apply(Look? wanted)
     {
+        var look = wanted ?? new Look();
         var m = ColorMath.Matrix(VibranceBy == Default ? VibranceAsSaturation(look) : look);
         // Windows refuses curves that keep less than half of a color, so the color matrix does what is left.
         var night = NightGain.Select(g => Math.Max(g, .55)).ToArray();
@@ -182,13 +193,20 @@ public class Engine
         }
 
         RampLimited = RampFailed = false;
-        bool neutral = night.All(g => g == 1) && ColorMath.ToneIsNeutral(look);
+        bool nothing = night.All(g => g == 1) && ColorMath.ToneIsNeutral(look);
         foreach (var d in Displays())
         {
-            if (!saved.Ramps.TryGetValue(d, out var orig))
+            bool changed = saved.Ramps.TryGetValue(d, out var orig);
+            orig ??= ReadRamp(d);
+            if (orig == null) continue;
+            // A color correction of this PC would change the look. Tiny differences are only rounding.
+            bool corrected = wanted != null && orig.Zip(standard, (a, b) => Math.Abs(a - b)).Max() > 300;
+            var start = corrected ? standard : orig;
+            bool neutral = nothing && !corrected;
+            if (!changed)
             {
-                if (neutral || ReadRamp(d) is not { } own) continue; // nothing to change: leave the curve alone
-                saved.Ramps[d] = orig = own;
+                if (neutral) continue; // nothing to change: leave the curve alone
+                saved.Ramps[d] = orig;
                 Keep();
             }
             if (neutral)
@@ -199,19 +217,19 @@ public class Engine
                 Keep();
                 continue;
             }
-            if (WriteRamp(d, ColorMath.Ramp(look, orig, 1, night))) { sentRamps[d] = ReadRamp(d); continue; }
+            if (WriteRamp(d, ColorMath.Ramp(look, start, 1, night))) { sentRamps[d] = ReadRamp(d); continue; }
             // Windows refuses extreme curves by default: find the strongest version it accepts.
             double lo = 0, hi = 1;
             for (int i = 0; i < 6; i++)
             {
                 double mid = (lo + hi) / 2;
-                if (WriteRamp(d, ColorMath.Ramp(look, orig, mid, night))) lo = mid; else hi = mid;
+                if (WriteRamp(d, ColorMath.Ramp(look, start, mid, night))) lo = mid; else hi = mid;
             }
-            if (WriteRamp(d, ColorMath.Ramp(look, orig, lo, night))) RampLimited = true; else RampFailed = true;
+            if (WriteRamp(d, ColorMath.Ramp(look, start, lo, night))) RampLimited = true; else RampFailed = true;
             sentRamps[d] = ReadRamp(d);
         }
 
-        WriteCard(VibranceBy, look.Vibrance);
+        WriteCards(wanted);
     }
 
     /// Puts every display back exactly as it was before the app started.
@@ -268,7 +286,7 @@ public class Engine
         return ok ? r : null;
     }
 
-    static bool WriteRamp(string display, ushort[] r)
+    internal static bool WriteRamp(string display, ushort[] r)
     {
         var dc = CreateDC(null, display, null, 0);
         if (dc == 0) return false;
@@ -332,15 +350,15 @@ static class Nv
     public static IntPtr? Open(string display) =>
         open != null && read != null && write != null && open(display, out var h) == 0 ? h : null;
 
-    public static (int current, int max)? Read(IntPtr h)
+    public static (int current, int max, int normal)? Read(IntPtr h)
     {
         if (readEx != null)
         {
             var x = NewEx();
-            return readEx(h, 0, ref x) == 0 ? (x.Current, x.Max) : null;
+            return readEx(h, 0, ref x) == 0 ? (x.Current, x.Max, x.Normal > 0 && x.Normal < x.Max ? x.Normal : x.Max / 2) : null;
         }
         var i = new Info { Version = 16 | 1 << 16 };
-        return read!(h, 0, ref i) == 0 ? (i.Current, i.Max) : null;
+        return read!(h, 0, ref i) == 0 ? (i.Current, i.Max, 0) : null;
     }
 
     public static bool Write(IntPtr h, int level)
