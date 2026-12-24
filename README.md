@@ -31,9 +31,9 @@ The green **Code** button only downloads the source code, not the app.
 
 ### Chainwake
 
-[![Download Chainwake](images/download-chainwake.svg)](https://github.com/vincenthuss/VynTools/releases/download/chainwake-v1.0/Chainwake.zip)
+[![Download Chainwake](images/download-chainwake.svg)](https://github.com/vincenthuss/VynTools/releases/download/chainwake-v1.1/Chainwake.zip)
 
-Version 1.0, for 64-bit Windows. There is no installer and nothing else to install.
+Version 1.1, for 64-bit Windows. There is no installer and nothing else to install.
 
 1. Click the green button above. `Chainwake.zip` lands in your Downloads folder.
 2. Right-click the zip, choose **Extract All**, then **Extract**. Don't start the app from inside the zip.
@@ -45,7 +45,7 @@ The green **Code** button only downloads the source code, not the app.
 
 **How to use it:** drop files into the window, put them in order and click **Run chain**. For each step you choose when the next one starts: when it closes, right away, or after some seconds. Save the chain as a preset to use it again.
 
-**Bat files with a `scripts` folder next to them** show what is in that folder. Scripts you drop there are copied into it and numbered. The bat file itself has to run them.
+**Bat files with a `scripts` folder next to them** show what is in that folder. Scripts you drop there are copied into it and numbered. A `tools` folder is shown too if the bat file uses it. Tools and their files are copied into it and keep their names. The bat file itself has to run them.
 
 **Remove it:** close Chainwake, then delete the folder.
 
