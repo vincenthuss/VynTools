@@ -20,6 +20,7 @@ public class Settings
     public int ShortcutKey { get; set; } = 0x52; // R
     public Chain Current { get; set; } = new(); // its name is the preset it came from
     public List<Chain> Presets { get; set; } = [];
+    public Dictionary<string, Dictionary<string, bool>> Ticks { get; set; } = []; // bat file, menu entry: runs with "Run all" or not
 }
 
 public partial class MainWindow : Window
@@ -69,6 +70,25 @@ public partial class MainWindow : Window
         ShowRun();
     }
 
+    /// Closes without asking, also when a bat file is open.
+    public void Quit()
+    {
+        Quitting = true;
+        foreach (var x in OwnedWindows.OfType<BatWindow>().ToList()) { x.Quitting = true; x.Close(); }
+    }
+
+    /// Shows a bat file in its own window. The chain waits meanwhile, because both would need the same files.
+    void OpenBat_Click(object o, RoutedEventArgs e)
+    {
+        var x = StepOf(o);
+        if (run != null) return;
+        if (!File.Exists(x.File)) { CheckFiles(); return; }
+        if (!s.Ticks.TryGetValue(x.File, out var ticks)) ticks = [];
+        new BatWindow(x.File, ticks) { Owner = this }.ShowDialog();
+        if (ticks.Count > 0) { s.Ticks[x.File] = ticks; SaveSoon(); }
+        CheckFiles();
+    }
+
     public void Reveal() { Show(); if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal; Activate(); }
 
     // ---- settings ----
@@ -79,6 +99,7 @@ public partial class MainWindow : Window
         catch (JsonException) { File.Copy(file, file + ".broken", true); r = new(); }
         if (r.ShortcutKey is < 1 or > 254 || r.ShortcutMods is < 0 or > 15) (r.ShortcutMods, r.ShortcutKey) = (3, 0x52);
         r.Current ??= new();
+        r.Ticks = (r.Ticks ?? []).Where(x => x.Value != null).ToDictionary(x => x.Key, x => x.Value);
         r.Presets = [.. (r.Presets ?? []).Where(p => p != null)];
         r.Current.Repair();
         r.Presets.ForEach(p => p.Repair());

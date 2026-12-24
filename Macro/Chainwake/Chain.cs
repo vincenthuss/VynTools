@@ -55,6 +55,7 @@ public class Step : INotifyPropertyChanged
 
     // The scripts and tools folders next to a bat file. Read from disk each time, never saved.
     [JsonIgnore] public IReadOnlyList<Section> Sections { get; private set; } = [];
+    [JsonIgnore] public bool IsBat => Runner.Is(File, ".bat", ".cmd");
     [JsonIgnore] public bool HasFolder => Sections.Count > 0;
     public void ReadFolder()
     {

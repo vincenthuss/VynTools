@@ -134,10 +134,13 @@
                       </StackPanel>
                       <ComboBox Grid.Column="4" ItemsSource="{x:Static local:Step.Choices}" SelectedIndex="{Binding Then}" FontSize="13" VerticalAlignment="Center"
                                 AutomationProperties.Name="When the next step starts" ToolTip="When the next step starts. Some programs, like game launchers, close right away and open a second one: use a time for those."/>
-                      <StackPanel x:Name="time" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed">
+                      <StackPanel Grid.Column="3" Orientation="Horizontal">
+                      <Button x:Name="openBat" Click="OpenBat_Click" Height="31" Padding="12,0" Margin="0,0,8,0" FontSize="13" VerticalAlignment="Center" FocusVisualStyle="{x:Null}" Visibility="Collapsed"
+                              ToolTip="Shows the files this bat uses and lets you run it here, with buttons instead of the black window.">Open</Button>
+                      <StackPanel x:Name="time" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed">
                         <TextBox Text="{Binding SecondsText, UpdateSourceTrigger=PropertyChanged}" Width="46" MaxLength="6" FontSize="13" TextAlignment="Center" LostFocus="Seconds_Left" AutomationProperties.Name="Seconds"/>
                         <TextBlock Margin="4,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Soft}">s</TextBlock>
-                      </StackPanel>
+                      </StackPanel></StackPanel>
                       <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
                         <Button x:Name="moveUp" Style="{StaticResource StepButton}" Click="Up_Click" ToolTip="Move up" AutomationProperties.Name="Move up">&#xE70E;</Button>
                         <Button x:Name="moveDown" Style="{StaticResource StepButton}" Click="Down_Click" ToolTip="Move down" AutomationProperties.Name="Move down">&#xE70D;</Button>
@@ -197,6 +200,7 @@
                     <DataTrigger Binding="{Binding First}" Value="True"><Setter TargetName="up" Property="Visibility" Value="Hidden"/><Setter TargetName="moveUp" Property="IsEnabled" Value="False"/></DataTrigger>
                     <DataTrigger Binding="{Binding Last}" Value="True"><Setter TargetName="down" Property="Visibility" Value="Hidden"/><Setter TargetName="along" Property="Visibility" Value="Hidden"/><Setter TargetName="moveDown" Property="IsEnabled" Value="False"/></DataTrigger>
                     <DataTrigger Binding="{Binding HasFolder}" Value="True"><Setter TargetName="inside" Property="Visibility" Value="Visible"/></DataTrigger>
+                    <DataTrigger Binding="{Binding IsBat}" Value="True"><Setter TargetName="openBat" Property="Visibility" Value="Visible"/></DataTrigger>
                     <DataTrigger Binding="{Binding Then}" Value="2"><Setter TargetName="time" Property="Visibility" Value="Visible"/></DataTrigger>
                     <DataTrigger Binding="{Binding State}" Value="Running">
                       <Setter TargetName="row" Property="Background" Value="#34453F"/>

@@ -1,0 +1,141 @@
+<Window x:Class="Chainwake.BatWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Chainwake" Title="Chainwake" Icon="Chainwake.ico" Width="1270" Height="880"
+        ResizeMode="CanMinimize" Background="{StaticResource LogoBack}" Foreground="{StaticResource Ink}"
+        UseLayoutRounding="True" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterOwner">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="34" ResizeBorderThickness="0" GlassFrameThickness="0,0,0,1" CornerRadius="0"/>
+  </WindowChrome.WindowChrome>
+  <Window.Resources>
+    <!-- text as the bat wrote it: no box, no wrapping -->
+    <Style x:Key="Plain" TargetType="TextBox">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="SelectionBrush" Value="{StaticResource LogoDisc}"/>
+      <Setter Property="FontFamily" Value="Consolas"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="IsReadOnly" Value="True"/>
+      <Setter Property="IsUndoEnabled" Value="False"/>
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+      <Setter Property="HorizontalScrollBarVisibility" Value="Hidden"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="TextBox"><ScrollViewer x:Name="PART_ContentHost" Focusable="False"/></ControlTemplate></Setter.Value></Setter>
+    </Style>
+  </Window.Resources>
+  <DockPanel Background="Transparent">
+    <DockPanel DockPanel.Dock="Top" Height="34" Background="{StaticResource LogoDisc}">
+      <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Click="CloseBar_Click" AutomationProperties.Name="Close">&#xE8BB;</Button>
+      <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Click="MinBar_Click" AutomationProperties.Name="Minimize">&#xE921;</Button>
+      <Image Source="Chainwake.ico" Width="18" Height="18" Margin="10,0,8,0"/>
+      <TextBlock x:Name="BarText" Foreground="{StaticResource Bg}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+    </DockPanel>
+    <Grid Margin="22,16,22,22">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="310"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+
+      <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="14,12,8,10">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,6,8">
+            <TextBlock FontSize="16" FontWeight="Bold" Foreground="{StaticResource LogoDisc}">What it uses</TextBlock>
+            <Border Height="1" Background="{StaticResource Line}" VerticalAlignment="Center" Margin="12,2,0,0"/>
+          </DockPanel>
+          <Grid>
+            <TextBlock x:Name="NoFiles" Foreground="{StaticResource Soft}" TextWrapping="Wrap" Margin="2,2,8,0"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+              <ItemsControl x:Name="Files" Focusable="False" Margin="0,0,6,0">
+                <ItemsControl.ItemTemplate><DataTemplate DataType="{x:Type local:Row}">
+                  <Button Click="Row_Click" Height="28" FocusVisualStyle="{x:Null}" ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Used.Name}">
+                    <Button.Template><ControlTemplate TargetType="Button">
+                      <Border x:Name="b" CornerRadius="5" Background="Transparent" Padding="4,0">
+                        <DockPanel Margin="{Binding Indent}">
+                          <TextBlock x:Name="mark" Text="{Binding Mark}" Width="18" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="{StaticResource Soft}" VerticalAlignment="Center"/>
+                          <Image x:Name="pic" Source="{Binding Icon}" Width="16" Height="16" Margin="0,0,7,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                          <TextBlock x:Name="name" Text="{Binding Used.Name}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Icon}" Value="{x:Null}"><Setter TargetName="pic" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        <DataTrigger Binding="{Binding Used.Kind}" Value="Missing"><Setter TargetName="name" Property="Foreground" Value="{StaticResource Bad}"/></DataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#34453F"/></Trigger>
+                        <DataTrigger Binding="{Binding Picked}" Value="True"><Setter TargetName="b" Property="Background" Value="#3A4D47"/></DataTrigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate></Button.Template>
+                  </Button>
+                </DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+        </DockPanel>
+      </Border>
+
+      <DockPanel Grid.Column="2">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+          <Button x:Name="RunButton" DockPanel.Dock="Right" Click="Run_Click" Width="138" FontWeight="SemiBold" FocusVisualStyle="{x:Null}" Background="{StaticResource Accent}" Foreground="{StaticResource Bg}">Run</Button>
+          <Button x:Name="RunAll" DockPanel.Dock="Right" Click="RunAll_Click" Width="170" FontWeight="SemiBold" Background="{StaticResource Accent}" Foreground="{StaticResource Bg}" FocusVisualStyle="{x:Null}" Visibility="Collapsed"
+                  ToolTipService.ShowOnDisabled="True" ToolTip="Runs all ticked steps of the menu from top to bottom. Works as soon as the bat shows a menu. It waits for you only when a step asks something.">Run all in order</Button>
+          <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+            <TextBlock x:Name="Title1" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="Status" FontSize="13" Foreground="{StaticResource Soft}" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+        </DockPanel>
+
+        <!-- answers -->
+        <Border x:Name="AnswerBox" DockPanel.Dock="Bottom" Background="{StaticResource Panel}" CornerRadius="8" Padding="14,12" Margin="0,14,0,0">
+          <StackPanel>
+            <ScrollViewer MaxHeight="230" VerticalScrollBarVisibility="Auto" Focusable="False">
+              <ItemsControl x:Name="Answers" Focusable="False" Margin="-4,-4,0,0">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate><DataTemplate DataType="{x:Type local:Option}">
+                  <Grid Margin="4">
+                    <Button Click="Answer_Click" Height="38" Padding="34,0" FocusVisualStyle="{x:Null}" ToolTip="{Binding Choice.Label}" AutomationProperties.Name="{Binding Choice.Label}">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="k" Text="{Binding Choice.Key}" FontWeight="Bold" Foreground="{StaticResource Accent}" Margin="0,0,8,0"/>
+                        <TextBlock Text="{Binding Choice.Label}" MaxWidth="180" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                    </Button>
+                    <ToggleButton x:Name="tick" IsChecked="{Binding Ticked}" Click="Tick_Click" Width="34" Height="38" HorizontalAlignment="Left" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                                  ToolTip="Ticked ones run with &quot;Run all in order&quot;" AutomationProperties.Name="Run with the others">
+                      <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+                        <Border Background="Transparent">
+                          <Border x:Name="b" Width="17" Height="17" CornerRadius="4" Background="#131917" BorderBrush="{StaticResource LogoDisc}" BorderThickness="1">
+                            <TextBlock x:Name="v" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{StaticResource Bg}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden">&#xE73E;</TextBlock>
+                          </Border>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Ink}"/></Trigger>
+                          <Trigger Property="IsChecked" Value="True"><Setter TargetName="v" Property="Visibility" Value="Visible"/><Setter TargetName="b" Property="Background" Value="{StaticResource Accent}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate></ToggleButton.Template>
+                    </ToggleButton>
+                  </Grid>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Choice.Key}" Value=" "><Setter TargetName="k" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                    <DataTrigger Binding="{Binding CanTick}" Value="False"><Setter TargetName="tick" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <TextBlock x:Name="Hint" FontSize="12" Foreground="{StaticResource Soft}" Margin="2,2,0,4"/>
+            <DockPanel>
+              <Button x:Name="Cancel" DockPanel.Dock="Right" Click="Cancel_Click" Width="100" Margin="8,0,0,0" FocusVisualStyle="{x:Null}"
+                      ToolTip="Stops the bat right away, also in the middle of &quot;Run all in order&quot;. Steps that are already done stay done.">Cancel</Button>
+              <Button x:Name="Send" DockPanel.Dock="Right" Click="Send_Click" Width="100" Margin="8,0,0,0" FocusVisualStyle="{x:Null}">Send</Button>
+              <TextBox x:Name="Typed" Padding="8,6" MaxLength="1000" KeyDown="Typed_Key" AutomationProperties.Name="Type an answer"/>
+            </DockPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Background="#131917" CornerRadius="8" Padding="14,12,6,12">
+          <Grid>
+            <TextBox x:Name="Screen" Style="{StaticResource Plain}" AutomationProperties.Name="Output"/>
+            <DockPanel x:Name="Preview" Visibility="Collapsed">
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,8,10">
+                <Button x:Name="BackButton" DockPanel.Dock="Right" Click="Back_Click" FontSize="13" FocusVisualStyle="{x:Null}">Back to the output</Button>
+                <Button x:Name="ShowFile" DockPanel.Dock="Right" Click="ShowFile_Click" FontSize="13" Margin="0,0,8,0" FocusVisualStyle="{x:Null}">Show in folder</Button>
+                <TextBlock x:Name="PreviewName" FontWeight="SemiBold" Foreground="{StaticResource Accent}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+              <TextBox x:Name="PreviewText" Style="{StaticResource Plain}" AutomationProperties.Name="Content of the file"/>
+            </DockPanel>
+          </Grid>
+        </Border>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

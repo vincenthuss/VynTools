@@ -14,6 +14,9 @@ public partial class App : Application
         if (e.Args.Length == 2 && e.Args[0] == "--selftest") { ShutdownMode = ShutdownMode.OnExplicitShutdown; Shutdown(await SelfTest.Run(e.Args[1])); return; }
         if (e.Args.Length == 2 && e.Args[0] == "--selftest-window") { ShutdownMode = ShutdownMode.OnExplicitShutdown; Shutdown(await SelfTest.Window(e.Args[1])); return; }
 
+        if (e.Args.Length == 2 && e.Args[0] is "--selftest-bat" or "--selftest-steps") { ShutdownMode = ShutdownMode.OnExplicitShutdown; Shutdown(await SelfTestBat.Run(e.Args[1], e.Args[0] == "--selftest-steps")); return; }
+        if (e.Args.Length == 3 && e.Args[0] == "--shot-bat") { ShutdownMode = ShutdownMode.OnExplicitShutdown; await SelfTestBat.Picture(e.Args[1], e.Args[2]); Shutdown(); return; }
+
         // --shot <picture> <settings folder>: takes a picture of the window with other settings, never the real ones
         bool shot = e.Args.Length == 3 && e.Args[0] == "--shot";
         if (e.Args.Contains("--quit")) // closes a running Chainwake properly, used before installing an update
@@ -36,13 +39,13 @@ public partial class App : Application
         Directory.CreateDirectory(data);
         var w = new MainWindow(data) { ShotTo = shot ? e.Args[1] : null };
         MainWindow = w;
-        SessionEnding += (_, _) => w.Quitting = true;
+        SessionEnding += (_, _) => w.Quit();
         if (!shot)
         {
             showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "Chainwake-show");
             ThreadPool.RegisterWaitForSingleObject(showSignal, (_, _) => Dispatcher.BeginInvoke(w.Reveal), null, -1, false);
             quitSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "Chainwake-quit");
-            ThreadPool.RegisterWaitForSingleObject(quitSignal, (_, _) => Dispatcher.BeginInvoke(() => { w.Quitting = true; w.Close(); }), null, -1, true);
+            ThreadPool.RegisterWaitForSingleObject(quitSignal, (_, _) => Dispatcher.BeginInvoke(() => { w.Quit(); w.Close(); }), null, -1, true);
         }
         w.Show();
     }
