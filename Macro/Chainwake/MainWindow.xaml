@@ -147,39 +147,48 @@
                   </Border>
                   <Grid x:Name="inside" Visibility="Collapsed">
                     <Border x:Name="along" Width="2" Margin="16,0,0,0" HorizontalAlignment="Left" Background="{StaticResource Line}"/>
-                    <StackPanel Margin="38,0,0,8">
-                      <ItemsControl ItemsSource="{Binding Inside}" Focusable="False">
-                        <ItemsControl.ItemTemplate><DataTemplate DataType="{x:Type local:Inner}">
-                          <Border x:Name="line" Height="30" CornerRadius="5" Background="Transparent">
-                            <DockPanel>
-                              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="innerUp" Style="{StaticResource StepButton}" Click="InnerUp_Click" ToolTip="Run earlier" AutomationProperties.Name="Run earlier">&#xE70E;</Button>
-                                <Button x:Name="innerDown" Style="{StaticResource StepButton}" Click="InnerDown_Click" ToolTip="Run later" AutomationProperties.Name="Run later">&#xE70D;</Button>
-                                <Button Style="{StaticResource StepButton}" Click="InnerRemove_Click" ToolTip="Move this file from the scripts folder to the recycle bin" AutomationProperties.Name="Remove script">&#xE711;</Button>
-                              </StackPanel>
-                              <TextBlock Text="{Binding Name}" FontSize="13" Margin="8,0,10,1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                            </DockPanel>
-                          </Border>
-                          <DataTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="line" Property="Background" Value="#2B3834"/></Trigger>
-                            <DataTrigger Binding="{Binding First}" Value="True"><Setter TargetName="innerUp" Property="IsEnabled" Value="False"/></DataTrigger>
-                            <DataTrigger Binding="{Binding Last}" Value="True"><Setter TargetName="innerDown" Property="IsEnabled" Value="False"/></DataTrigger>
-                          </DataTemplate.Triggers>
+                    <StackPanel Margin="38,0,0,0">
+                      <ItemsControl ItemsSource="{Binding Sections}" Focusable="False">
+                        <ItemsControl.ItemTemplate><DataTemplate DataType="{x:Type local:Section}">
+                          <StackPanel Margin="0,0,0,8">
+                          <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource LogoDisc}" Margin="8,2,0,2"/>
+                          <ItemsControl ItemsSource="{Binding Inside}" Focusable="False">
+                            <ItemsControl.ItemTemplate><DataTemplate DataType="{x:Type local:Inner}">
+                              <Border x:Name="line" Height="30" CornerRadius="5" Background="Transparent">
+                                <DockPanel>
+                                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button x:Name="innerUp" Style="{StaticResource StepButton}" Click="InnerUp_Click" ToolTip="Run earlier" AutomationProperties.Name="Run earlier">&#xE70E;</Button>
+                                    <Button x:Name="innerDown" Style="{StaticResource StepButton}" Click="InnerDown_Click" ToolTip="Run later" AutomationProperties.Name="Run later">&#xE70D;</Button>
+                                    <Button Style="{StaticResource StepButton}" Click="InnerRemove_Click" ToolTip="Move this file from its folder to the recycle bin" AutomationProperties.Name="Remove file">&#xE711;</Button>
+                                  </StackPanel>
+                                  <TextBlock x:Name="name" Text="{Binding Name}" ToolTip="{Binding Note}" FontSize="13" Margin="8,0,10,1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                              </Border>
+                              <DataTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="line" Property="Background" Value="#2B3834"/></Trigger>
+                                <DataTrigger Binding="{Binding First}" Value="True"><Setter TargetName="innerUp" Property="IsEnabled" Value="False"/></DataTrigger>
+                                <DataTrigger Binding="{Binding Last}" Value="True"><Setter TargetName="innerDown" Property="IsEnabled" Value="False"/></DataTrigger>
+                                <DataTrigger Binding="{Binding Owner.Tools}" Value="True"><Setter TargetName="innerUp" Property="Visibility" Value="Collapsed"/><Setter TargetName="innerDown" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                <DataTrigger Binding="{Binding Helper}" Value="True"><Setter TargetName="name" Property="Foreground" Value="{StaticResource Soft}"/></DataTrigger>
+                              </DataTemplate.Triggers>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                          <Button Click="AddInside_Click" Cursor="Hand" Height="36" Margin="0,4,0,0" FocusVisualStyle="{x:Null}" AutomationProperties.Name="{Binding DropText}"
+                                  ToolTip="{Binding Hint}">
+                            <Button.Template><ControlTemplate TargetType="Button">
+                              <Grid>
+                                <Rectangle x:Name="r" RadiusX="6" RadiusY="6" Fill="#131917" Stroke="{StaticResource LogoDisc}" StrokeThickness="1" StrokeDashArray="5 4"/>
+                                <TextBlock FontSize="13" Foreground="{StaticResource Soft}" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding DropText}"/>
+                              </Grid>
+                              <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="r" Property="Stroke" Value="{StaticResource Accent}"/></Trigger>
+                                <DataTrigger Binding="{Binding Over}" Value="True"><Setter TargetName="r" Property="Stroke" Value="{StaticResource Accent}"/><Setter TargetName="r" Property="Fill" Value="#34453F"/></DataTrigger>
+                              </ControlTemplate.Triggers>
+                            </ControlTemplate></Button.Template>
+                          </Button>
+                          </StackPanel>
                         </DataTemplate></ItemsControl.ItemTemplate>
                       </ItemsControl>
-                      <Button Click="AddInside_Click" Cursor="Hand" Height="36" Margin="0,4,0,0" FocusVisualStyle="{x:Null}" AutomationProperties.Name="Add scripts"
-                              ToolTip="Scripts are copied into the scripts folder next to this bat file. The bat runs them from top to bottom.">
-                        <Button.Template><ControlTemplate TargetType="Button">
-                          <Grid>
-                            <Rectangle x:Name="r" RadiusX="6" RadiusY="6" Fill="#131917" Stroke="{StaticResource LogoDisc}" StrokeThickness="1" StrokeDashArray="5 4"/>
-                            <TextBlock FontSize="13" Foreground="{StaticResource Soft}" HorizontalAlignment="Center" VerticalAlignment="Center">Drop scripts here for this bat to run</TextBlock>
-                          </Grid>
-                          <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="r" Property="Stroke" Value="{StaticResource Accent}"/></Trigger>
-                            <DataTrigger Binding="{Binding Over}" Value="True"><Setter TargetName="r" Property="Stroke" Value="{StaticResource Accent}"/><Setter TargetName="r" Property="Fill" Value="#34453F"/></DataTrigger>
-                          </ControlTemplate.Triggers>
-                        </ControlTemplate></Button.Template>
-                      </Button>
                     </StackPanel>
                   </Grid>
                   </StackPanel>

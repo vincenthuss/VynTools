@@ -53,21 +53,19 @@ public class Step : INotifyPropertyChanged
     [JsonIgnore] public bool First { get => first; set { first = value; Tell(nameof(First)); } }
     [JsonIgnore] public bool Last { get => last; set { last = value; Tell(nameof(Last)); } }
 
-    // The scripts folder next to a bat file. Read from disk each time, never saved.
-    IReadOnlyList<Inner> inside = [];
-    bool over;
-    [JsonIgnore] public string? Folder { get; private set; }
-    [JsonIgnore] public bool HasFolder => Folder != null;
-    [JsonIgnore] public IReadOnlyList<Inner> Inside => inside;
-    [JsonIgnore] public bool Over { get => over; set { if (over != value) { over = value; Tell(nameof(Over)); } } } // files are held over it
+    // The scripts and tools folders next to a bat file. Read from disk each time, never saved.
+    [JsonIgnore] public IReadOnlyList<Section> Sections { get; private set; } = [];
+    [JsonIgnore] public bool HasFolder => Sections.Count > 0;
     public void ReadFolder()
     {
-        Folder = ScriptFolder.Of(File);
-        var names = ScriptFolder.List(Folder);
-        Tell(nameof(HasFolder));
-        if (names.SequenceEqual(inside.Select(x => x.Name))) return;
-        inside = [.. names.Select((n, i) => new Inner(this, n, i == 0, i == names.Count - 1))];
-        Tell(nameof(Inside));
+        var found = ScriptFolder.Of(File);
+        if (!found.SequenceEqual(Sections.Select(x => (x.Folder, x.Tools))))
+        {
+            Sections = [.. found.Select(x => new Section(x.Folder, x.Tools))];
+            Tell(nameof(Sections));
+            Tell(nameof(HasFolder));
+        }
+        foreach (var x in Sections) x.Read();
     }
 
     public void Show(string newState, string? newNote = null) { note = newNote; State = newState; Tell(nameof(Detail)); }

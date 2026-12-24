@@ -141,13 +141,14 @@ static class SelfTest
             w.ClearChain.IsEnabled = true;
             w.Add([all]);
             var step = w.Steps.Items.Cast<Step>().Last();
-            string Inside() => string.Join(",", step.Inside.Select(x => x.Name));
-            Check("a bat with a scripts folder shows it", step.HasFolder && step.Inside.Count == 0);
-            w.AddInside(step, [two, one, two, result]);
+            var scripts = step.Sections[0];
+            string Inside() => string.Join(",", scripts.Inside.Select(x => x.Name));
+            Check("a bat with a scripts folder shows it", step.Sections.Count == 1 && !scripts.Tools && scripts.Inside.Count == 0);
+            w.AddInside(scripts, [two, one, two, result]);
             Check($"scripts are copied in order, other files are not ({Inside()})", Inside() == "01-two.bat,02-one.bat,03-two.bat" && File.Exists(one) && File.Exists(two) && w.Notice.IsVisible);
-            w.MoveInside(step.Inside[2], -1);
+            w.MoveInside(scripts.Inside[2], -1);
             Check($"scripts can be moved ({Inside()})", Inside() == "01-two.bat,02-two.bat,03-one.bat");
-            using (File.Open(Path.Combine(sub, "02-two.bat"), FileMode.Open, FileAccess.Read, FileShare.None)) w.MoveInside(step.Inside[0], 2);
+            using (File.Open(Path.Combine(sub, "02-two.bat"), FileMode.Open, FileAccess.Read, FileShare.None)) w.MoveInside(scripts.Inside[0], 2);
             Check($"a locked file changes nothing ({Inside()})", Inside() == "01-two.bat,02-two.bat,03-one.bat" && Directory.GetFiles(sub).Length == 3 && w.Notice.IsVisible);
             File.Delete(result);
             bool ran = await Runner.Run(new Chain { Steps = [step] }, (_, _) => { }, default);
@@ -155,6 +156,25 @@ static class SelfTest
             Check($"the bat runs them one by one ({got})", ran && got == "BBA");
             ScriptFolder.Remove(sub, "01-two.bat"); step.ReadFolder();
             Check($"a script can be removed ({Inside()})", Inside() == "02-two.bat,03-one.bat");
+
+            var toolDir = Path.Combine(dir, "tools");
+            Directory.CreateDirectory(toolDir);
+            step.ReadFolder();
+            Check("a tools folder the bat does not use is not shown", step.Sections.Count == 1);
+            File.AppendAllText(all, "for %%F in (\"%~dp0tools\\*.bat\") do cmd /c \"\"%%F\"\"\r\n");
+            step.ReadFolder();
+            Check("a tools folder the bat uses is shown", step.Sections.Count == 2 && step.Sections[1].Tools);
+            var tools = step.Sections[1];
+            string InTools() => string.Join(",", tools.Inside.Select(x => x.Name));
+            string json = Path.Combine(dir, "a.json"), sys = Path.Combine(dir, "b.sys"), exe = Path.Combine(dir, "z.exe");
+            foreach (var f in new[] { json, sys, exe }) File.WriteAllText(f, "x");
+            w.AddInside(tools, [json, sys, two, exe]);
+            Check($"tools keep their names, started ones come first ({InTools()})", InTools() == "two.bat,z.exe,a.json,b.sys" && !tools.Inside[1].Helper && tools.Inside[2].Helper && !w.Notice.IsVisible);
+            File.WriteAllText(json, "changed");
+            w.AddInside(tools, [json, one]);
+            Check("a file that is already there is never overwritten", File.ReadAllText(Path.Combine(toolDir, "a.json")) == "x" && InTools() == "two.bat,z.exe,a.json,b.sys" && w.Notice.IsVisible);
+            ScriptFolder.Remove(toolDir, "b.sys"); step.ReadFolder();
+            Check($"a tool file can be removed ({InTools()})", InTools() == "two.bat,z.exe,a.json" && Inside() == "02-two.bat,03-one.bat");
             w.Close();
         }
         catch (Exception e) { Check("no crash: " + e, false); }

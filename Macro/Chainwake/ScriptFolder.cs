@@ -1,18 +1,30 @@
+using System.ComponentModel;
 using System.IO;
 using System.Text.RegularExpressions;
 using Microsoft.VisualBasic.FileIO;
 
 namespace Chainwake;
 
-/// The "scripts" folder next to a bat file. The bat runs what is in it in name order, so the names carry the order: 01-, 02-, 03-.
+/// The "scripts" and "tools" folders next to a bat file. The bat runs what is in them in name order.
+/// In "scripts" the names carry the order: 01-, 02-, 03-. Tools keep their names, because a renamed program may no longer find its own files.
 public static class ScriptFolder
 {
-    /// The folder that belongs to a bat file, or null when it has none.
-    public static string? Of(string file)
+    /// The folders that belong to a bat file, in the order they run.
+    public static List<(string Folder, bool Tools)> Of(string file)
     {
-        if (!Runner.Is(file, ".bat", ".cmd") || Path.GetDirectoryName(file) is not { Length: > 0 } dir) return null;
-        var folder = Path.Combine(dir, "scripts");
-        return Directory.Exists(folder) ? folder : null;
+        var found = new List<(string, bool)>();
+        if (!Runner.Is(file, ".bat", ".cmd") || Path.GetDirectoryName(file) is not { Length: > 0 } dir) return found;
+        string scripts = Path.Combine(dir, "scripts"), tools = Path.Combine(dir, "tools");
+        if (Directory.Exists(scripts)) found.Add((scripts, false));
+        if (Directory.Exists(tools) && Mentions(file, "tools")) found.Add((tools, true));
+        return found;
+    }
+
+    /// Many folders are called "tools", so it only counts when the bat uses it.
+    static bool Mentions(string file, string word)
+    {
+        try { return Regex.IsMatch(File.ReadAllText(file), $"(?<![a-z]){word}(?![a-z])", RegexOptions.IgnoreCase); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 
     public static bool Fits(string file) => Runner.Is(file, ".bat", ".cmd", ".ps1") && File.Exists(file);
@@ -21,6 +33,25 @@ public static class ScriptFolder
     {
         try { return folder == null ? [] : [.. Directory.GetFiles(folder).Where(Fits).Select(f => Path.GetFileName(f)).Order(StringComparer.OrdinalIgnoreCase)]; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
+    public static bool Starts(string name) => Runner.Is(name, ".bat", ".cmd", ".ps1", ".exe");
+
+    /// Everything in a tools folder: first what the bat starts, then the files that belong to it, like .json or .sys.
+    public static List<string> ListTools(string folder)
+    {
+        try { return [.. Directory.GetFiles(folder).Select(f => Path.GetFileName(f)).OrderBy(n => !Starts(n)).ThenBy(n => n, StringComparer.OrdinalIgnoreCase)]; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
+    /// Copies files into a tools folder under their own names. Never overwrites one.
+    public static void AddTools(string folder, IEnumerable<string> files)
+    {
+        var copies = files.Where(File.Exists).Select(f => (From: Path.GetFullPath(f), To: Path.GetFullPath(Path.Combine(folder, Path.GetFileName(f)))))
+            .Where(x => !x.From.Equals(x.To, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (copies.Where(x => File.Exists(x.To)).Select(x => Path.GetFileName(x.To)).ToList() is { Count: > 0 } taken)
+            throw new IOException("Already in there: " + string.Join(", ", taken));
+        foreach (var x in copies) File.Copy(x.From, x.To);
     }
 
     /// Copies scripts in behind the ones already there. The originals stay where they are.
@@ -75,5 +106,36 @@ public static class ScriptFolder
     }
 }
 
-/// One script inside a bat's folder, as shown under its step.
-public record Inner(Step Owner, string Name, bool First, bool Last);
+/// One of the folders of a bat file, as shown under its step.
+public class Section(string folder, bool tools) : INotifyPropertyChanged
+{
+    bool over;
+    public string Folder => folder;
+    public bool Tools => tools;
+    public string Title => tools ? "Tools" : "Scripts";
+    public string DropText => tools ? "Drop tools and their files here" : "Drop scripts here for this bat to run";
+    public string Hint => tools ? "Files are copied into the tools folder next to this bat file and keep their names. The bat starts the programs and scripts in name order."
+        : "Scripts are copied into the scripts folder next to this bat file. The bat runs them from top to bottom.";
+    public IReadOnlyList<Inner> Inside { get; private set; } = [];
+    public bool Over { get => over; set { if (over != value) { over = value; Tell(nameof(Over)); } } } // files are held over it
+
+    public bool Fits(string file) => tools ? File.Exists(file) : ScriptFolder.Fits(file);
+    public void Add(IEnumerable<string> files) { if (tools) ScriptFolder.AddTools(folder, files); else ScriptFolder.Add(folder, files); }
+    public void Read()
+    {
+        var names = tools ? ScriptFolder.ListTools(folder) : ScriptFolder.List(folder);
+        if (names.SequenceEqual(Inside.Select(x => x.Name))) return;
+        Inside = [.. names.Select((n, i) => new Inner(this, n, i == 0, i == names.Count - 1))];
+        Tell(nameof(Inside));
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    void Tell(string what) => PropertyChanged?.Invoke(this, new(what));
+}
+
+/// One file inside a bat's folder.
+public record Inner(Section Owner, string Name, bool First, bool Last)
+{
+    public bool Helper => Owner.Tools && !ScriptFolder.Starts(Name);
+    public string? Note => Helper ? "The bat does not start this file. It is there for the tools." : null;
+}

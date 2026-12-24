@@ -181,22 +181,26 @@ public partial class MainWindow : Window
         bool ok = run == null && e.Data.GetDataPresent(DataFormats.FileDrop);
         // Only effects the source allows count, and some offer just a link.
         e.Effects = !ok ? DragDropEffects.None : (e.AllowedEffects & DragDropEffects.Copy) != 0 ? DragDropEffects.Copy : e.AllowedEffects & DragDropEffects.Link;
-        ShowTarget(ok, ok ? FolderStep(e.OriginalSource) : null);
+        ShowTarget(ok, ok ? SectionAt(e) : null);
         e.Handled = true;
     }
 
     /// Lights up the place where the files would go.
-    void ShowTarget(bool ok, Step? into)
+    void ShowTarget(bool ok, Section? into)
     {
         AddFiles.Tag = ok && into == null ? "Drop" : null;
-        foreach (var x in steps) x.Over = x == into;
+        foreach (var x in steps.SelectMany(x => x.Sections)) x.Over = x == into;
     }
 
-    /// The step under the mouse, if it is a bat file with a scripts folder.
-    static Step? FolderStep(object source)
+    /// The scripts or tools folder under the mouse. Over the bat file itself: the first one that takes one of the files.
+    static Section? SectionAt(DragEventArgs e)
     {
-        for (var d = source as DependencyObject; d != null; d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
-            if (d is FrameworkElement { DataContext: Step { HasFolder: true } x }) return x;
+        for (var d = e.OriginalSource as DependencyObject; d != null; d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+        {
+            if (d is FrameworkElement { DataContext: Section s }) return s;
+            if (d is FrameworkElement { DataContext: Step { HasFolder: true } x })
+                return x.Sections.FirstOrDefault(s => e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Any(s.Fits)) ?? x.Sections[0];
+        }
         return null;
     }
 
@@ -205,34 +209,34 @@ public partial class MainWindow : Window
         ShowTarget(false, null);
         e.Handled = true;
         if (run != null || e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
-        if (FolderStep(e.OriginalSource) is { } x) AddInside(x, files); else Add(files);
+        if (SectionAt(e) is { } x) AddInside(x, files); else Add(files);
     }
 
-    // ---- the scripts folder of a bat file ----
-    internal void AddInside(Step x, string[] files)
+    // ---- the scripts and tools folders of a bat file ----
+    internal void AddInside(Section x, string[] files)
     {
-        ChangeFolder(x, f => ScriptFolder.Add(f, files));
-        var wrong = files.Where(f => !ScriptFolder.Fits(f)).Select(f => Path.GetFileName(f)).ToList();
-        if (wrong.Count > 0 && Notice.Visibility != Visibility.Visible) Tell("Only .bat, .cmd and .ps1 files can go in there. Left out: " + string.Join(", ", wrong));
+        ChangeFolder(x, _ => x.Add(files));
+        var wrong = files.Where(f => !x.Fits(f)).Select(f => Path.GetFileName(f)).ToList();
+        if (wrong.Count > 0 && Notice.Visibility != Visibility.Visible) Tell((x.Tools ? "Only files can go in there, no folders. Left out: " : "Only .bat, .cmd and .ps1 files can go in there. Left out: ") + string.Join(", ", wrong));
     }
 
-    void ChangeFolder(Step x, Action<string> change)
+    void ChangeFolder(Section x, Action<string> change)
     {
-        if (run != null || x.Folder is not { } folder) return;
+        if (run != null) return;
         string? problem = null;
-        try { change(folder); }
+        try { change(x.Folder); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException) { problem = e.Message; }
-        x.ReadFolder();
+        x.Read();
         Edited();
-        if (problem != null) Tell("The scripts folder could not be changed. " + problem);
+        if (problem != null) Tell($"The {x.Title.ToLowerInvariant()} folder could not be changed. " + problem);
     }
 
     void Tell(string text) { NoticeText.Text = text; Notice.Visibility = Visibility.Visible; }
 
     void AddInside_Click(object o, RoutedEventArgs e)
     {
-        var x = StepOf(o);
-        var d = new OpenFileDialog { Title = "Choose scripts for " + x.Name, Multiselect = true, Filter = "Scripts|*.bat;*.cmd;*.ps1" };
+        var x = (Section)((FrameworkElement)o).DataContext;
+        var d = new OpenFileDialog { Title = x.Tools ? "Choose tools and their files" : "Choose scripts", Multiselect = true, Filter = x.Tools ? "All files|*.*" : "Scripts|*.bat;*.cmd;*.ps1" };
         if (d.ShowDialog(this) == true) AddInside(x, d.FileNames);
     }
 
