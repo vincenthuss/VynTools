@@ -1,0 +1,233 @@
+<Window x:Class="Chainwake.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Chainwake" Title="Chainwake" Icon="Chainwake.ico" Width="980" Height="880"
+        ResizeMode="CanMinimize" Background="{StaticResource LogoBack}" Foreground="{StaticResource Ink}"
+        UseLayoutRounding="True" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterScreen">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="34" ResizeBorderThickness="0" GlassFrameThickness="0,0,0,1" CornerRadius="0"/>
+  </WindowChrome.WindowChrome>
+  <DockPanel x:Name="Root" AllowDrop="True" Background="Transparent">
+  <DockPanel DockPanel.Dock="Top" Height="34" Background="{StaticResource LogoDisc}">
+    <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Click="CloseBar_Click" AutomationProperties.Name="Close">&#xE8BB;</Button>
+    <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Click="MinBar_Click" AutomationProperties.Name="Minimize">&#xE921;</Button>
+    <Image Source="Chainwake.ico" Width="18" Height="18" Margin="10,0,8,0"/>
+    <TextBlock Foreground="{StaticResource Bg}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center">Chainwake</TextBlock>
+  </DockPanel>
+  <Grid Margin="22,16,22,18">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="290"/></Grid.ColumnDefinitions>
+
+    <UniformGrid Grid.Row="1" Grid.Column="1" Columns="2" Margin="-5,0,-5,14">
+      <Button x:Name="ClearChain" Click="Clear_Click" Margin="5,0" FontWeight="SemiBold" FocusVisualStyle="{x:Null}">Clear chain</Button>
+      <Button x:Name="RunButton" Click="Run_Click" Margin="5,0" FontWeight="SemiBold" FocusVisualStyle="{x:Null}"/>
+    </UniformGrid>
+
+    <Border x:Name="Notice" Grid.ColumnSpan="2" Visibility="Collapsed" CornerRadius="6" Background="#4A2E27" Padding="14,8" Margin="0,0,0,14">
+      <TextBlock x:Name="NoticeText" TextWrapping="Wrap"/>
+    </Border>
+
+    <DockPanel Grid.Row="1" Grid.RowSpan="2" Margin="0,0,20,0">
+      <Grid DockPanel.Dock="Top" Margin="0,0,0,14" Height="222">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="395"/></Grid.ColumnDefinitions>
+        <Grid Margin="0,0,12,0">
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <StackPanel Orientation="Horizontal">
+            <Image Source="Logo.png" Width="40" Height="40" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <StackPanel VerticalAlignment="Center" Margin="0,-6,0,-4">
+              <TextBlock FontFamily="Gadugi, Segoe UI" FontSize="29" FontWeight="Bold" Foreground="{StaticResource LogoDisc}"
+                         TextOptions.TextRenderingMode="Grayscale">Chainwake</TextBlock>
+              <TextBlock FontFamily="Gadugi, Segoe UI" FontSize="12" FontWeight="Bold" Margin="0,-6,1,0" HorizontalAlignment="Right" Foreground="{StaticResource LogoDisc}"
+                         TextOptions.TextRenderingMode="Grayscale">VynTools</TextBlock>
+            </StackPanel>
+          </StackPanel>
+          <Viewbox Grid.Row="1" MaxWidth="124" MaxHeight="124" Margin="0,8,0,10">
+            <Grid Width="124" Height="124">
+              <Ellipse Stroke="{StaticResource Panel}" StrokeThickness="12"/>
+              <Path x:Name="Ring" Stroke="{StaticResource Accent}" StrokeThickness="12"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="RingBig" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="RingSmall" FontSize="13" Foreground="{StaticResource Soft}" HorizontalAlignment="Center" Margin="0,-3,0,3"/>
+              </StackPanel>
+            </Grid>
+          </Viewbox>
+          <TextBlock x:Name="KeyNote" Grid.Row="2" FontSize="13" Foreground="{StaticResource Soft}" TextWrapping="Wrap" Margin="0,0,0,5"/>
+          <WrapPanel Grid.Row="3">
+            <Button x:Name="KeyButton" Click="Key_Click" Style="{StaticResource KeyBox}" Margin="0,0,8,0" ToolTip="These keys run and stop the chain while Chainwake is open or minimized. Click to choose your own."/>
+            <TextBlock x:Name="KeyText" FontSize="13" VerticalAlignment="Center"/>
+          </WrapPanel>
+        </Grid>
+        <Button x:Name="AddFiles" Grid.Column="1" Click="Add_Click" Cursor="Hand" FocusVisualStyle="{x:Null}" AutomationProperties.Name="Add files">
+          <Button.Template><ControlTemplate TargetType="Button">
+            <Grid>
+              <Rectangle x:Name="r" RadiusX="6" RadiusY="6" Fill="#131917" Stroke="{StaticResource LogoDisc}" StrokeThickness="1.5" StrokeDashArray="5 4"/>
+              <StackPanel x:Name="p" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Viewbox Width="52" Height="52"><Canvas Width="256" Height="256"><Path Data="{StaticResource IconAdd}" Fill="{StaticResource LogoDisc}"/></Canvas></Viewbox>
+                <TextBlock FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,2">Drop files here</TextBlock>
+                <TextBlock Foreground="{StaticResource Soft}" FontSize="13" HorizontalAlignment="Center">or click to choose them</TextBlock>
+              </StackPanel>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="r" Property="Stroke" Value="{StaticResource Accent}"/></Trigger>
+              <Trigger Property="Tag" Value="Drop"><Setter TargetName="r" Property="Stroke" Value="{StaticResource Accent}"/><Setter TargetName="r" Property="Fill" Value="{StaticResource Panel}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="p" Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate></Button.Template>
+        </Button>
+      </Grid>
+
+      <StackPanel x:Name="Options" DockPanel.Dock="Bottom">
+        <DockPanel Margin="14,0,14,8">
+          <Viewbox Width="18" Height="18" Margin="0,1,7,0" VerticalAlignment="Center">
+            <Canvas Width="256" Height="256"><Path Data="{StaticResource IconRepeat}" Fill="{StaticResource LogoDisc}"/></Canvas>
+          </Viewbox>
+          <TextBlock FontSize="16" FontWeight="Bold" Foreground="{StaticResource LogoDisc}">Running</TextBlock>
+          <Border Height="1" Background="{StaticResource Line}" VerticalAlignment="Center" Margin="12,2,0,0"/>
+        </DockPanel>
+        <UniformGrid Columns="2" Margin="4,0">
+          <StackPanel Margin="10,0">
+            <TextBlock Foreground="{StaticResource Soft}" FontSize="12" Margin="2,0,0,4">Run the chain</TextBlock>
+            <DockPanel>
+              <StackPanel x:Name="RoundsPanel" DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                <TextBox x:Name="Rounds" Width="52" MaxLength="4" TextAlignment="Center" AutomationProperties.Name="How many times"/>
+                <TextBlock VerticalAlignment="Center" Margin="6,0,0,0">times</TextBlock>
+              </StackPanel>
+              <ComboBox x:Name="Repeat" AutomationProperties.Name="Run the chain"/>
+            </DockPanel>
+          </StackPanel>
+          <StackPanel Margin="10,0" ToolTip="A step fails when its file is missing, it can't be opened, or a script ends with an error.">
+            <TextBlock Foreground="{StaticResource Soft}" FontSize="12" Margin="2,0,0,4">If a step fails</TextBlock>
+            <ComboBox x:Name="OnError" AutomationProperties.Name="If a step fails"/>
+          </StackPanel>
+        </UniformGrid>
+      </StackPanel>
+
+      <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="14,12,6,8" Margin="0,0,0,14">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,8,8">
+            <Viewbox Width="18" Height="18" Margin="0,1,7,0" VerticalAlignment="Center">
+              <Canvas Width="256" Height="256"><Path Data="{StaticResource IconChain}" Fill="{StaticResource LogoDisc}"/></Canvas>
+            </Viewbox>
+            <TextBlock FontSize="16" FontWeight="Bold" Foreground="{StaticResource LogoDisc}">Chain</TextBlock>
+            <Border Height="1" Background="{StaticResource Line}" VerticalAlignment="Center" Margin="12,2,0,0"/>
+          </DockPanel>
+          <Grid>
+            <TextBlock x:Name="Empty" Foreground="{StaticResource Soft}" TextWrapping="Wrap" Margin="2,2,8,0">Add files, and they run from top to bottom. Drag a step to move it.</TextBlock>
+            <ScrollViewer x:Name="StepScroll" VerticalScrollBarVisibility="Auto" Focusable="False" PreviewMouseWheel="Steps_Wheel">
+              <ItemsControl x:Name="Steps" Focusable="False" Margin="0,0,8,0" VerticalAlignment="Top" Background="Transparent"
+                            PreviewMouseLeftButtonDown="Steps_Down" MouseMove="Steps_Move" MouseLeftButtonUp="Steps_Up" LostMouseCapture="Steps_Lost">
+                <ItemsControl.ItemTemplate><DataTemplate DataType="{x:Type local:Step}">
+                  <StackPanel Background="Transparent">
+                  <Border x:Name="row" Height="50" CornerRadius="5" Background="Transparent">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="34"/><ColumnDefinition Width="30"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="162"/><ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <!-- the chain: a line through all the numbers -->
+                      <Border x:Name="up" Width="2" Height="25" VerticalAlignment="Top" HorizontalAlignment="Center" Background="{StaticResource Line}"/>
+                      <Border x:Name="down" Width="2" Height="25" VerticalAlignment="Bottom" HorizontalAlignment="Center" Background="{StaticResource Line}"/>
+                      <Border x:Name="dot" Width="26" Height="26" CornerRadius="13" Background="#3A4D47" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock x:Name="num" Text="{Binding Number}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                      <Image Grid.Column="1" Source="{Binding Icon}" Width="22" Height="22" RenderOptions.BitmapScalingMode="HighQuality"/>
+                      <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="4,0,10,1" ToolTip="{Binding File}" Background="Transparent">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="detail" Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Soft}" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <ComboBox Grid.Column="4" ItemsSource="{x:Static local:Step.Choices}" SelectedIndex="{Binding Then}" FontSize="13" VerticalAlignment="Center"
+                                AutomationProperties.Name="When the next step starts" ToolTip="When the next step starts. Some programs, like game launchers, close right away and open a second one: use a time for those."/>
+                      <StackPanel x:Name="time" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed">
+                        <TextBox Text="{Binding SecondsText, UpdateSourceTrigger=PropertyChanged}" Width="46" MaxLength="6" FontSize="13" TextAlignment="Center" LostFocus="Seconds_Left" AutomationProperties.Name="Seconds"/>
+                        <TextBlock Margin="4,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Soft}">s</TextBlock>
+                      </StackPanel>
+                      <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                        <Button x:Name="moveUp" Style="{StaticResource StepButton}" Click="Up_Click" ToolTip="Move up" AutomationProperties.Name="Move up">&#xE70E;</Button>
+                        <Button x:Name="moveDown" Style="{StaticResource StepButton}" Click="Down_Click" ToolTip="Move down" AutomationProperties.Name="Move down">&#xE70D;</Button>
+                        <Button Style="{StaticResource StepButton}" Click="Remove_Click" ToolTip="Remove from the chain" AutomationProperties.Name="Remove">&#xE711;</Button>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                  <Grid x:Name="inside" Visibility="Collapsed">
+                    <Border x:Name="along" Width="2" Margin="16,0,0,0" HorizontalAlignment="Left" Background="{StaticResource Line}"/>
+                    <StackPanel Margin="38,0,0,8">
+                      <ItemsControl ItemsSource="{Binding Inside}" Focusable="False">
+                        <ItemsControl.ItemTemplate><DataTemplate DataType="{x:Type local:Inner}">
+                          <Border x:Name="line" Height="30" CornerRadius="5" Background="Transparent">
+                            <DockPanel>
+                              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="innerUp" Style="{StaticResource StepButton}" Click="InnerUp_Click" ToolTip="Run earlier" AutomationProperties.Name="Run earlier">&#xE70E;</Button>
+                                <Button x:Name="innerDown" Style="{StaticResource StepButton}" Click="InnerDown_Click" ToolTip="Run later" AutomationProperties.Name="Run later">&#xE70D;</Button>
+                                <Button Style="{StaticResource StepButton}" Click="InnerRemove_Click" ToolTip="Move this file from the scripts folder to the recycle bin" AutomationProperties.Name="Remove script">&#xE711;</Button>
+                              </StackPanel>
+                              <TextBlock Text="{Binding Name}" FontSize="13" Margin="8,0,10,1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                          </Border>
+                          <DataTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="line" Property="Background" Value="#2B3834"/></Trigger>
+                            <DataTrigger Binding="{Binding First}" Value="True"><Setter TargetName="innerUp" Property="IsEnabled" Value="False"/></DataTrigger>
+                            <DataTrigger Binding="{Binding Last}" Value="True"><Setter TargetName="innerDown" Property="IsEnabled" Value="False"/></DataTrigger>
+                          </DataTemplate.Triggers>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <Button Click="AddInside_Click" Cursor="Hand" Height="36" Margin="0,4,0,0" FocusVisualStyle="{x:Null}" AutomationProperties.Name="Add scripts"
+                              ToolTip="Scripts are copied into the scripts folder next to this bat file. The bat runs them from top to bottom.">
+                        <Button.Template><ControlTemplate TargetType="Button">
+                          <Grid>
+                            <Rectangle x:Name="r" RadiusX="6" RadiusY="6" Fill="#131917" Stroke="{StaticResource LogoDisc}" StrokeThickness="1" StrokeDashArray="5 4"/>
+                            <TextBlock FontSize="13" Foreground="{StaticResource Soft}" HorizontalAlignment="Center" VerticalAlignment="Center">Drop scripts here for this bat to run</TextBlock>
+                          </Grid>
+                          <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="r" Property="Stroke" Value="{StaticResource Accent}"/></Trigger>
+                            <DataTrigger Binding="{Binding Over}" Value="True"><Setter TargetName="r" Property="Stroke" Value="{StaticResource Accent}"/><Setter TargetName="r" Property="Fill" Value="#34453F"/></DataTrigger>
+                          </ControlTemplate.Triggers>
+                        </ControlTemplate></Button.Template>
+                      </Button>
+                    </StackPanel>
+                  </Grid>
+                  </StackPanel>
+                  <DataTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="row" Property="Background" Value="#2B3834"/></Trigger>
+                    <DataTrigger Binding="{Binding First}" Value="True"><Setter TargetName="up" Property="Visibility" Value="Hidden"/><Setter TargetName="moveUp" Property="IsEnabled" Value="False"/></DataTrigger>
+                    <DataTrigger Binding="{Binding Last}" Value="True"><Setter TargetName="down" Property="Visibility" Value="Hidden"/><Setter TargetName="along" Property="Visibility" Value="Hidden"/><Setter TargetName="moveDown" Property="IsEnabled" Value="False"/></DataTrigger>
+                    <DataTrigger Binding="{Binding HasFolder}" Value="True"><Setter TargetName="inside" Property="Visibility" Value="Visible"/></DataTrigger>
+                    <DataTrigger Binding="{Binding Then}" Value="2"><Setter TargetName="time" Property="Visibility" Value="Visible"/></DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="Running">
+                      <Setter TargetName="row" Property="Background" Value="#34453F"/>
+                      <Setter TargetName="dot" Property="Background" Value="{StaticResource Accent}"/><Setter TargetName="num" Property="Foreground" Value="{StaticResource Bg}"/>
+                      <Setter TargetName="detail" Property="Foreground" Value="{StaticResource Accent}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="Done">
+                      <Setter TargetName="dot" Property="Background" Value="{StaticResource LogoDisc}"/><Setter TargetName="num" Property="Foreground" Value="{StaticResource Bg}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="Failed">
+                      <Setter TargetName="dot" Property="Background" Value="{StaticResource Bad}"/><Setter TargetName="num" Property="Foreground" Value="{StaticResource Bg}"/>
+                      <Setter TargetName="detail" Property="Foreground" Value="{StaticResource Bad}"/>
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+        </DockPanel>
+      </Border>
+    </DockPanel>
+
+    <TextBlock x:Name="VersionText" Grid.Row="2" Grid.Column="1" FontSize="8" Foreground="{StaticResource LogoDisc}"
+               HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-16,-14"/>
+    <Border Grid.Row="2" Grid.Column="1" Background="{StaticResource Panel}" CornerRadius="8" Padding="14">
+      <DockPanel x:Name="Side">
+        <TextBlock DockPanel.Dock="Top" FontWeight="SemiBold" Margin="2,0,0,6">Presets</TextBlock>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+          <TextBlock x:Name="SaveHint" Foreground="{StaticResource Soft}" FontSize="12" Margin="2,0,0,4">Save the current chain as</TextBlock>
+          <TextBox x:Name="NewName" Padding="8,6" MaxLength="40" TextChanged="Name_Changed" KeyDown="Name_Key" AutomationProperties.Name="Preset name"/>
+          <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Button x:Name="SavePreset" Click="Save_Click" FocusVisualStyle="{x:Null}">Save preset</Button>
+            <Button Grid.Column="2" x:Name="DeletePreset" Click="Delete_Click" FocusVisualStyle="{x:Null}">Delete preset</Button></Grid>
+        </StackPanel>
+        <Grid>
+          <TextBlock x:Name="NoPresets" Foreground="{StaticResource Soft}" TextWrapping="Wrap" Margin="2,0">Build a chain, give it a name below and save it. It then shows up here.</TextBlock>
+          <ListBox x:Name="Presets" DisplayMemberPath="Name" PreviewMouseLeftButtonUp="Presets_Click" KeyUp="Presets_Key"/>
+        </Grid>
+      </DockPanel>
+    </Border>
+  </Grid>
+  </DockPanel>
+</Window>

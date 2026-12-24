@@ -5,8 +5,11 @@ Small Windows tools for gaming. Each kind of tool has its own folder.
 | Folder | Tool | What it does |
 |---|---|---|
 | `Recolor` | [Huewake](Recolor/Huewake) | Changes your screen colors for games: saturation, light, tone and night light, with presets that can switch by themselves when a game opens |
+| `Macro` | [Chainwake](Macro/Chainwake) | Runs programs and scripts one after another as a chain, with presets and a shortcut to start and stop it |
 
 ## Download
+
+### Huewake
 
 [![Download Huewake](images/download-huewake.svg)](https://github.com/vincenthuss/VynTools/releases/download/huewake-v1.1/Huewake.zip)
 
@@ -25,13 +28,34 @@ The green **Code** button only downloads the source code, not the app.
 **Moved the folder later?** Start Huewake once from the new place.
 
 **Remove it:** untick "Start minimized when my PC starts", close Huewake from the icon next to the clock, then delete the folder.
+
+### Chainwake
+
+[![Download Chainwake](images/download-chainwake.svg)](https://github.com/vincenthuss/VynTools/releases/download/chainwake-v1.0/Chainwake.zip)
+
+Version 1.0, for 64-bit Windows. There is no installer and nothing else to install.
+
+1. Click the green button above. `Chainwake.zip` lands in your Downloads folder.
+2. Right-click the zip, choose **Extract All**, then **Extract**. Don't start the app from inside the zip.
+3. Move the extracted `Chainwake` folder to a place where it can stay. Your presets are saved in it.
+4. Open the folder and double-click **Chainwake.exe**. Leave the `files` folder next to it, the app needs it.
+5. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. It appears because the app is not signed.
+
+The green **Code** button only downloads the source code, not the app.
+
+**How to use it:** drop files into the window, put them in order and click **Run chain**. For each step you choose when the next one starts: when it closes, right away, or after some seconds. Save the chain as a preset to use it again.
+
+**Bat files with a `scripts` folder next to them** show what is in that folder. Scripts you drop there are copied into it and numbered. The bat file itself has to run them.
+
+**Remove it:** close Chainwake, then delete the folder.
+
 ## Building
 Needs Windows (64-bit) and the .NET 11 SDK.
 
     cd Recolor/Huewake
     dotnet publish -c Release --no-self-contained -o app
 
-Then start `app\Huewake.exe`.
+Then start `app\Huewake.exe`. Chainwake is built the same way in `Macro/Chainwake`.
 
 ## Credits
 Icons: [Phosphor Icons](https://phosphoricons.com), MIT license.
