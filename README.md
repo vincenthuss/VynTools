@@ -11,9 +11,9 @@ Small Windows tools for gaming. Each kind of tool has its own folder.
 
 ### Huewake
 
-[![Download Huewake](images/download-huewake.svg)](https://github.com/vincenthuss/VynTools/releases/download/huewake-v1.1/Huewake.zip)
+[![Download Huewake](images/download-huewake.svg)](https://github.com/vincenthuss/VynTools/releases/download/huewake-v1.2/Huewake.zip)
 
-Version 1.1, for 64-bit Windows. There is no installer and nothing else to install.
+Version 1.2, for 64-bit Windows. There is no installer and nothing else to install.
 
 1. Click the yellow button above. `Huewake.zip` lands in your Downloads folder.
 2. Right-click the zip, choose **Extract All**, then **Extract**. Don't start the app from inside the zip.

@@ -76,7 +76,7 @@ class ScenePreview
     }
 
     /// Draws the picture with this look, or untouched for null.
-    public void Show(Look? look)
+    public void Show(Look? look, double[]? night = null)
     {
         if (look == null)
         {
@@ -85,20 +85,21 @@ class ScenePreview
             return;
         }
         plain = false;
-        Recolor(original, shown, look);
+        Recolor(original, shown, look, night);
         Write(shown);
     }
 
     void Write(byte[] px) => Bitmap.WritePixels(new Int32Rect(0, 0, width, height), px, stride, 0);
 
-    public static void Recolor(byte[] from, byte[] to, Look look)
+    /// Night: how much of red, green and blue to keep on top of that.
+    public static void Recolor(byte[] from, byte[] to, Look look, double[]? night = null)
     {
         // Vibrance mostly happens inside the graphics card; extra saturation is a close stand-in.
         var l = Engine.VibranceAsSaturation(look);
         var m = ColorMath.Matrix(l);
         var tone = new byte[3][];
         for (int ch = 0; ch < 3; ch++)
-            tone[ch] = Enumerable.Range(0, 1024).Select(i => (byte)Math.Round(ColorMath.Tone(l, ch, i / 1023.0) * 255)).ToArray();
+            tone[ch] = Enumerable.Range(0, 1024).Select(i => (byte)Math.Min(255, Math.Round(ColorMath.Tone(l, ch, i / 1023.0) * (night?[ch] ?? 1) * 255))).ToArray();
         const float k = 1023f / 255f;
         for (int i = 0; i < from.Length; i += 3)
         {

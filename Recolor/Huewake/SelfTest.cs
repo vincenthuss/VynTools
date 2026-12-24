@@ -42,6 +42,12 @@ static class SelfTest
         var broken = new Look { Gamma = 0, Brightness = double.NaN }; Param.Clamp(broken);
         Check("damaged settings are repaired", broken.Gamma == .5 && broken.Brightness == 100);
 
+        var old = System.Text.Json.JsonSerializer.Deserialize<Look>("{\"Name\":\"old\",\"Gamma\":1.2}")!; Param.Clamp(old);
+        var nightRow = Param.All.Single(p => p.Label == "Night light");
+        Check("older presets use the normal night light", old.NightLight == -1 && old.NightLight.ToString(nightRow.Format) == "Normal");
+        Check("night light 0% and 25% are shown as numbers", 0.0.ToString(nightRow.Format) == "0%" && 25.0.ToString(nightRow.Format) == "25%");
+        Check("night light slider reaches every step", Enumerable.Range(-1, 102).All(v => nightRow.FromPosition(nightRow.ToPosition(v)) == v));
+
         byte[] px = [30, 60, 200, 8, 8, 8, 128, 128, 128], res = new byte[9];
         ScenePreview.Recolor(px, res, new Look());
         Check("picture is unchanged with neutral sliders", px.SequenceEqual(res));

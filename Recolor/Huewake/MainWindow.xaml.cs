@@ -258,12 +258,20 @@ public partial class MainWindow : Window
         return s.AutoGames ? Preset(running != "" ? s.GamePreset : s.IdlePreset) : null;
     }
 
+    /// The look that is on screen, or null while the colors are off.
+    Look? LookOnScreen() => !s.On || ShowNormal ? null : (editing || test != null ? null : ActivePreset()) ?? s.Current;
+
+    /// A preset can have its own night light strength.
+    double WantedStrength() => LookOnScreen() is { NightLight: >= 0 } l ? l.NightLight : s.NightStrength;
+
     public void ApplyNow()
     {
         var game = ActivePreset();
         if (editing || test != null) game = null;
         Highlight((s.On ? game : null) ?? SliderPreset());
-        engine.Apply(!s.On || ShowNormal ? new Look() : game ?? s.Current);
+        // Another preset brings its night light right away. Only the set times fade.
+        if (WantedStrength() != strength) UpdateNight(true);
+        engine.Apply(LookOnScreen() ?? new Look());
 
         Power.Content = s.On ? "Colors are on" : "Colors are off";
         Power.Background = s.On ? (Brush)FindResource("Accent") : new SolidColorBrush(Color.FromRgb(0x2F, 0x5B, 0xC0));
@@ -284,8 +292,11 @@ public partial class MainWindow : Window
         // With colors on, Windows already recolors the picture along with the rest of the screen.
         if (!IsVisible) return;
         var shown = s.On && !ShowNormal ? null : s.Current;
-        picture.Show(shown);
-        wheel.Show(shown);
+        // The screen already has its night light, so the picture only shows the difference.
+        var night = shown is { NightLight: >= 0 } && nightShown > 0
+            ? Night.Gain(shown.NightLight).Zip(engine.NightGain, (own, now) => now > 0 ? own / now : 1).ToArray() : null;
+        picture.Show(shown, night);
+        wheel.Show(shown, night);
     }
 
     static readonly HashSet<string> RecolorApps = new(StringComparer.OrdinalIgnoreCase)
@@ -594,6 +605,7 @@ public partial class MainWindow : Window
     /// Set by a test, to try night light while the Windows one is on.
     public static bool IgnoreWindowsNight;
     double nightShown;
+    double strength; // what the look on screen asks for
     bool windowsNight;
 
     void SetUpNight()
@@ -643,7 +655,8 @@ public partial class MainWindow : Window
         if (atOnce || ticks % 5 == 0) windowsNight = !IgnoreWindowsNight && Night.WindowsIsOn();
         var t = DateTime.Now;
         bool wanted = s.NightOn && !windowsNight && (!s.NightTimed || Night.InTime(t.Hour * 60 + t.Minute, s.NightFrom, s.NightTo));
-        double goal = wanted ? s.NightStrength : 0;
+        if (atOnce) strength = WantedStrength();
+        double goal = wanted ? strength : 0;
         if (nightShown == goal) return before != windowsNight;
         nightShown = atOnce ? goal : nightShown < goal ? Math.Min(goal, nightShown + 5) : Math.Max(goal, nightShown - 5);
         engine.NightGain = Night.Gain(nightShown);
