@@ -33,7 +33,7 @@ public class Settings
     public string? GamePreset { get; set; } // null: the sliders
     public string? IdlePreset { get; set; } // null: colors off
     public Look Current { get; set; } = new();
-    public List<Look> Looks { get; set; } = [new() { Name = "170% saturation", Saturation = 170 }]; // what a new install starts with
+    public List<Look> Looks { get; set; } = []; // a new install starts without presets
     public Dictionary<string, string> Games { get; set; } = []; // exe name -> look name
 }
 
