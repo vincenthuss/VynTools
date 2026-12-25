@@ -46,6 +46,7 @@ h2+p{color:var(--soft);margin:0 0 20px;max-width:680px}
 .tag{position:absolute;top:12px;background:rgba(6,13,38,.82);padding:4px 12px;border-radius:6px;font-size:15px;font-weight:600;pointer-events:none}
 .tag.l{left:12px}.tag.r{right:12px}
 
+.game{display:block;width:100%;height:auto;margin-top:34px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
 .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
 .preset{background:var(--panel);border:2px solid transparent;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
 .preset.sel{border-color:var(--yellow)}
@@ -86,6 +87,9 @@ footer{border-top:1px solid rgba(102,158,255,.45);padding:22px 0 40px;color:var(
 <p class="lead">Stronger colors, visible dark corners and a warmer screen at night. Huewake turns on by itself when a game opens, and off when you close it.</p>
 <a class="get" href="https://github.com/vincenthuss/VynTools/releases/download/huewake-v1.4/Huewake.zip">Download for free</a>
 <p class="under">Version 1.4 for 64-bit Windows. No installer, no account, no ads.</p>
+
+<video class="game" id="game" src="game.mp4" poster="game.jpg" width="1280" height="720" muted loop playsinline controls preload="metadata" aria-label="Driving through a city in a real game while Huewake is switched on and off"></video>
+<p class="under">Recorded in a real game, switching Huewake on and off.</p>
 
 <div class="compare" id="compare">
   <img src="scene-off.jpg" alt="Sample game scene with normal colors" width="1600" height="900">
@@ -144,6 +148,7 @@ const presets = [
   ["Candy city soft", "candy-city-soft.jpg", "HUE1-hiMUQ2FuZHkgY2l0eSBzb2Z0ClNhdHVyYXRpb249MTYwCkh1ZSBzaGlmdD0tNgpUZW1wZXJhdHVyZT0tMTQKQnJpZ2h0bmVzcz04OApHYW1tYT0xLjEyCk5pZ2h0IGxpZ2h0PTAKQmxhY2tzPTUKU2hhZG93cz0yNQpIaWdobGlnaHRzPS0xMApXaGl0ZXM9LTEw"],
   ["Deep blue soft", "deep-blue-soft.jpg", "HUE1-1tqRRGVlcCBibHVlIHNvZnQKU2F0dXJhdGlvbj0xNzAKSHVlIHNoaWZ0PTkKVGVtcGVyYXR1cmU9LTE0CkJyaWdodG5lc3M9OTMKR2FtbWE9MC44Ck5pZ2h0IGxpZ2h0PTUKQmxhY2tzPTUKU2hhZG93cz0zMApIaWdobGlnaHRzPS01ClNoYWRvdyB0aW50PS01"]
 ];
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.getElementById("game").play().catch(() => {});
 const compare = document.getElementById("compare"), on = document.getElementById("on"), tag = document.getElementById("tag"), say = document.getElementById("say");
 compare.querySelector("input").addEventListener("input", e => compare.style.setProperty("--at", e.target.value + "%"));
 
