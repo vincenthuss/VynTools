@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huewake: better colors for every PC game, free</title>
+<meta name="description" content="Free Windows app for stronger colors, brighter dark corners and night light in any game. Switches on by itself when a game opens. Share presets as a code. Works with NVIDIA and other cards.">
+<link rel="canonical" href="https://vincenthuss.github.io/VynTools/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Huewake: better colors for every PC game">
+<meta property="og:description" content="Stronger colors, brighter dark corners, presets you can share as a code. Free for Windows.">
+<meta property="og:url" content="https://vincenthuss.github.io/VynTools/">
+<meta property="og:image" content="https://vincenthuss.github.io/VynTools/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1B3E8C">
+<link rel="icon" href="logo.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Huewake","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","softwareVersion":"1.4","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"url":"https://vincenthuss.github.io/VynTools/"}
+</script>
+<style>
+:root{--back:#1B3E8C;--panel:#0E1E4D;--field:#050A1E;--line:#669EFF;--button:#2F5BC0;--yellow:#F2B53C;--ink:#F0F4FF;--soft:#B4C4EC;--dark:#060D26}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--back);color:var(--ink);font:17px/1.55 "Segoe UI",system-ui,sans-serif}
+a{color:var(--ink)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;gap:12px;padding:22px 0 10px}
+header img{width:44px;height:44px}
+.name{font:700 30px/1 Gadugi,"Segoe UI",system-ui,sans-serif;color:var(--line)}
+h1{font-size:clamp(30px,5.2vw,50px);line-height:1.12;margin:26px 0 12px;text-wrap:balance}
+.lead{font-size:19px;color:var(--soft);max-width:680px;margin:0 0 24px}
+.get{display:inline-block;background:var(--yellow);color:var(--dark);font-weight:700;font-size:19px;text-decoration:none;padding:14px 28px;border-radius:8px}
+.get:hover{background:#ffc75a}
+.under{color:var(--soft);font-size:15px;margin:10px 0 0}
+section{margin:64px 0}
+h2{font-size:28px;line-height:1.2;margin:0 0 8px}
+h2+p{color:var(--soft);margin:0 0 20px;max-width:680px}
+
+.compare{position:relative;margin-top:34px;border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:var(--field);--at:50%}
+.compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.compare .on{clip-path:inset(0 0 0 var(--at))}
+.compare .bar{position:absolute;top:0;bottom:0;left:var(--at);width:4px;margin-left:-2px;background:var(--yellow);pointer-events:none}
+.compare .bar::after{content:"";position:absolute;top:50%;left:50%;width:20px;height:44px;border-radius:6px;background:var(--yellow);transform:translate(-50%,-50%)}
+.compare input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.compare:focus-within{outline:3px solid var(--yellow);outline-offset:3px}
+.tag{position:absolute;top:12px;background:rgba(6,13,38,.82);padding:4px 12px;border-radius:6px;font-size:15px;font-weight:600;pointer-events:none}
+.tag.l{left:12px}.tag.r{right:12px}
+
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+.preset{background:var(--panel);border:2px solid transparent;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.preset.sel{border-color:var(--yellow)}
+.preset button{font:inherit;color:inherit;border:0;cursor:pointer}
+.show{background:none;padding:0;text-align:left}
+.show img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.show span{display:block;font-weight:600;padding:10px 12px 8px}
+.copy{background:var(--button);margin:0 12px 12px;padding:9px;border-radius:6px;font-weight:600}
+.copy:hover{background:#3b6bd6}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+
+.what{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center}
+.what img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);display:block}
+.what ul{margin:0;padding:0;list-style:none}
+.what li{padding:12px 0;border-bottom:1px solid rgba(102,158,255,.35)}
+.what li:last-child{border:0}
+.what b{display:block}
+.what li span{color:var(--soft)}
+
+.box{background:var(--panel);border-radius:10px;padding:24px 28px}
+ol{margin:0;padding-left:22px}
+ol li{margin:8px 0}
+details{background:var(--panel);border-radius:8px;margin:10px 0;padding:0 20px}
+summary{cursor:pointer;font-weight:600;padding:14px 0}
+details p{margin:0 0 16px;color:var(--soft)}
+footer{border-top:1px solid rgba(102,158,255,.45);padding:22px 0 40px;color:var(--soft);font-size:15px}
+#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:820px){.presets{grid-template-columns:1fr 1fr}.what{grid-template-columns:1fr}section{margin:48px 0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><img src="logo.png" alt=""><div class="name">Huewake</div></header>
+
+<main>
+<h1>Make every game look better</h1>
+<p class="lead">Stronger colors, visible dark corners and a warmer screen at night. Huewake turns on by itself when a game opens, and off when you close it.</p>
+<a class="get" href="https://github.com/vincenthuss/VynTools/releases/download/huewake-v1.4/Huewake.zip">Download for free</a>
+<p class="under">Version 1.4 for 64-bit Windows. No installer, no account, no ads.</p>
+
+<div class="compare" id="compare">
+  <img src="scene-off.jpg" alt="Sample game scene with normal colors" width="1600" height="900">
+  <img class="on" id="on" src="candy-city.jpg" alt="The same scene with the Candy city preset" width="1600" height="900">
+  <div class="bar"></div>
+  <div class="tag l">Off</div><div class="tag r" id="tag">Candy city</div>
+  <input type="range" min="0" max="100" value="50" aria-label="Compare normal colors with the preset">
+</div>
+
+<section aria-labelledby="p">
+<h2 id="p">Take a preset</h2>
+<p>Click a picture to see it above. Copy its code, then click Paste code in Huewake. You can send your own presets to friends the same way.</p>
+<div class="presets" id="presets"></div>
+<div id="say" role="status"></div>
+</section>
+
+<section class="what">
+<img src="window.png" alt="The Huewake window with sliders for color, light and tone" width="980" height="880" loading="lazy">
+<ul>
+<li><b>See more in the dark</b><span>Lift the shadows without washing out the rest.</span></li>
+<li><b>A preset for each game</b><span>Huewake switches by itself when the game opens.</span></li>
+<li><b>One key</b><span>Turn the colors on and off while you play.</span></li>
+<li><b>The same on every PC</b><span>Presets ignore your graphics card settings while they are on. Turn them off and everything is back as it was.</span></li>
+<li><b>Easy on the eyes</b><span>Night light, with its own strength for each preset.</span></li>
+</ul>
+</section>
+
+<section>
+<h2>Start in one minute</h2>
+<p>There is nothing to install.</p>
+<div class="box"><ol>
+<li>Download the zip, right-click it and choose <b>Extract All</b>.</li>
+<li>Move the <b>Huewake</b> folder to a place where it can stay.</li>
+<li>Open it and double-click <b>Huewake.exe</b>.</li>
+<li>If Windows shows "Windows protected your PC", click <b>More info</b>, then <b>Run anyway</b>. It appears because the app is new and not signed, which costs money.</li>
+</ol></div>
+</section>
+
+<section>
+<h2 style="margin-bottom:18px">Questions</h2>
+<details><summary>Can I get banned for it?</summary><p>Huewake does not touch the game. It changes the colors through Windows and the graphics driver, and never reads or changes the game's memory or files. Still, every game makes its own rules, so nobody can promise you anything. If a game forbids color or filter tools, don't use it there.</p></details>
+<details><summary>Does it cost FPS?</summary><p>Nothing is added to the game itself, but Windows has to recolor the picture, which may cost a little on some PCs. We have not measured it in every game. Press the shortcut to turn the colors off and on, and compare.</p></details>
+<details><summary>Does it work with AMD or Intel?</summary><p>All sliders work without a certain graphics card. Vibrance boost can also use NVIDIA or AMD directly. It was tested on NVIDIA so far, so tell us how it runs on yours.</p></details>
+<details><summary>Why does it look different on my friend's screen?</summary><p>The preset is the same, but monitors are not. Set both to the standard or sRGB picture mode and turn HDR off to get close.</p></details>
+<details><summary>Is it safe?</summary><p>The full source code is on <a href="https://github.com/vincenthuss/VynTools/tree/main/Recolor/Huewake">GitHub</a>, so anyone can check it. To remove Huewake, untick "Start minimized when my PC starts", quit it from the icon next to the clock and delete the folder.</p></details>
+</section>
+</main>
+
+<footer>Huewake is one of the <a href="https://github.com/vincenthuss/VynTools">VynTools</a>. Found a problem or have an idea? <a href="https://github.com/vincenthuss/VynTools/issues">Tell us here</a>.</footer>
+</div>
+
+<script>
+const presets = [
+  ["Candy city", "candy-city.jpg", "HUE1-VpghQ2FuZHkgY2l0eQpTYXR1cmF0aW9uPTIwNQpIdWUgc2hpZnQ9LTgKVGVtcGVyYXR1cmU9LTE0CkJyaWdodG5lc3M9OTgKQ29udHJhc3Q9MTAyCkdhbW1hPTEuMTgKTmlnaHQgbGlnaHQ9MApCbGFja3M9OApTaGFkb3dzPTM1CkhpZ2hsaWdodHM9LTE1CldoaXRlcz0tMTUKU2hhZG93IHRpbnQ9LTU"],
+  ["Deep blue", "deep-blue.jpg", "HUE1-4b9/RGVlcCBibHVlClNhdHVyYXRpb249MjIwCkh1ZSBzaGlmdD0xMApUZW1wZXJhdHVyZT0tMTgKQ29udHJhc3Q9MTA2CkdhbW1hPTAuNwpOaWdodCBsaWdodD0wCkJsYWNrcz01ClNoYWRvd3M9MzUKU2hhZG93IHRpbnQ9LTEw"],
+  ["Candy city soft", "candy-city-soft.jpg", "HUE1-hiMUQ2FuZHkgY2l0eSBzb2Z0ClNhdHVyYXRpb249MTYwCkh1ZSBzaGlmdD0tNgpUZW1wZXJhdHVyZT0tMTQKQnJpZ2h0bmVzcz04OApHYW1tYT0xLjEyCk5pZ2h0IGxpZ2h0PTAKQmxhY2tzPTUKU2hhZG93cz0yNQpIaWdobGlnaHRzPS0xMApXaGl0ZXM9LTEw"],
+  ["Deep blue soft", "deep-blue-soft.jpg", "HUE1-1tqRRGVlcCBibHVlIHNvZnQKU2F0dXJhdGlvbj0xNzAKSHVlIHNoaWZ0PTkKVGVtcGVyYXR1cmU9LTE0CkJyaWdodG5lc3M9OTMKR2FtbWE9MC44Ck5pZ2h0IGxpZ2h0PTUKQmxhY2tzPTUKU2hhZG93cz0zMApIaWdobGlnaHRzPS01ClNoYWRvdyB0aW50PS01"]
+];
+const compare = document.getElementById("compare"), on = document.getElementById("on"), tag = document.getElementById("tag"), say = document.getElementById("say");
+compare.querySelector("input").addEventListener("input", e => compare.style.setProperty("--at", e.target.value + "%"));
+
+for (const [name, file, code] of presets) {
+  const card = document.createElement("div");
+  card.className = "preset" + (name === "Candy city" ? " sel" : "");
+  const show = document.createElement("button");
+  show.className = "show";
+  const img = new Image();
+  img.src = file; img.alt = "";
+  const text = document.createElement("span");
+  text.textContent = name;
+  show.append(img, text);
+  show.addEventListener("click", () => {
+    on.src = file;
+    on.alt = "The same scene with the " + name + " preset";
+    tag.textContent = name;
+    document.querySelectorAll(".preset").forEach(c => c.classList.toggle("sel", c === card));
+    if (compare.getBoundingClientRect().top < 0) compare.scrollIntoView({ block: "center" });
+  });
+  const copy = document.createElement("button");
+  copy.className = "copy";
+  copy.textContent = "Copy code";
+  copy.setAttribute("aria-label", "Copy the code of " + name);
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(code); }
+    catch { prompt("Copy this code:", code); return; }
+    copy.textContent = "Copied";
+    say.textContent = "Code of " + name + " copied";
+    setTimeout(() => copy.textContent = "Copy code", 1500);
+  });
+  card.append(show, copy);
+  document.getElementById("presets").append(card);
+}
+</script>
+</body>
+</html>
